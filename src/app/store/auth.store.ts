@@ -59,6 +59,8 @@ export const useAuthStore = create<AuthState>()(
         // 2. Compatibilidad Legacy
         try {
           localStorage.setItem('accessToken', token);
+          // El refresh token lo guarda http.ts al recibirlo del login; aqui
+          // solo se limpia al cerrar sesion.
         } catch (e) {
           console.error("Error saving legacy tokens", e);
         }
@@ -96,7 +98,8 @@ export const useAuthStore = create<AuthState>()(
         // 3. Limpieza Legacy
         localStorage.removeItem('accessToken');
         localStorage.removeItem('auth-token'); 
-        localStorage.removeItem('token');      
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');      
       },
 
       updateUser: (userData) => {

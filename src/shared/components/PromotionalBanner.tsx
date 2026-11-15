@@ -1,6 +1,7 @@
 import { ArrowForward } from "@mui/icons-material";
 import { Box, Button, Chip, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
+import { formatDiscount } from "../utils/ad-title";
 
 interface PromotionalBannerProps {
   label: string;
@@ -149,7 +150,7 @@ export const PromotionalBanner = ({
               filter: "brightness(0.9)",
             }}
           >
-            {discount}
+            {formatDiscount(discount)}
           </Typography>
 
           {/* Descripción */}

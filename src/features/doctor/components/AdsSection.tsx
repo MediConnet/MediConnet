@@ -1,3 +1,4 @@
+import { formatDiscount } from "../../../shared/utils/ad-title";
 import {
   Add,
   Campaign,
@@ -120,7 +121,7 @@ export const AdsSection = () => {
       field: "title",
       headerName: "Descuento",
       width: 130,
-      renderCell: (params) => <Typography color="success.main" fontWeight={600}>{params.value || params.row.discount || "—"}</Typography>,
+      renderCell: (params) => <Typography color="success.main" fontWeight={600}>{formatDiscount(params.value || params.row.discount) || "—"}</Typography>,
     },
     {
       field: "subtitle",

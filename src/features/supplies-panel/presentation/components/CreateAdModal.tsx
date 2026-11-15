@@ -34,8 +34,10 @@ const validationSchema = Yup.object({
   label: Yup.string()
     .min(2, "El label debe tener al menos 2 caracteres")
     .required("El label es requerido"),
-  discount: Yup.string()
-    .min(2, "El descuento debe tener al menos 2 caracteres")
+  discount: Yup.number()
+    .typeError("El descuento debe ser un numero")
+    .min(1, "El descuento minimo es 1%")
+    .max(100, "El descuento maximo es 100%")
     .required("El descuento es requerido"),
   description: Yup.string()
     .min(10, "La descripción debe tener al menos 10 caracteres")
@@ -186,17 +188,22 @@ export const CreateAdModal = ({ open, onClose, onCreateAd }: Props) => {
             sx={{ mb: 3 }}
           />
 
-          {/* Descuento (ej: "20% OFF") */}
+          {/* Descuento: solo el numero, el simbolo lo pone la app al mostrarlo */}
           <TextField
             fullWidth
-            label="Descuento"
+            label="Descuento (%)"
             name="discount"
-            placeholder="Ej: 20% OFF"
+            type="number"
+            inputProps={{ min: 1, max: 100 }}
+            placeholder="Ej: 20"
             value={formik.values.discount}
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={formik.touched.discount && Boolean(formik.errors.discount)}
-            helperText={formik.touched.discount && formik.errors.discount || "Ej: 20% OFF, 50% DESCUENTO, etc."}
+            helperText={
+              (formik.touched.discount && formik.errors.discount) ||
+              "Ingresa solo el numero del porcentaje (1-100)"
+            }
             required
             sx={{ mb: 3 }}
           />
