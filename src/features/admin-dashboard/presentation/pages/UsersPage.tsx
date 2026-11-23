@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import { Group, Block, CheckCircle, Delete } from "@mui/icons-material";
 import {
   Avatar,
@@ -33,13 +34,9 @@ import type { GridPaginationModel } from "@mui/x-data-grid";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
 
-const CURRENT_ADMIN = {
-  name: "Admin General",
-  roleLabel: "Super Admin",
-  initials: "AG",
-};
 
 export const UsersPage = () => {
+  const headerProfile = useHeaderProfile();
   const [users, setUsers] = useState<User[]>([]);
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
   const [total, setTotal] = useState(0);
@@ -220,7 +217,7 @@ export const UsersPage = () => {
   return (
     <DashboardLayout
       role="ADMIN"
-      userProfile={CURRENT_ADMIN}
+      userProfile={headerProfile}
       appointments={adminAppointments}
       notificationsVariant="professional"
       notificationsViewAllPath={notificationsViewAllPath}

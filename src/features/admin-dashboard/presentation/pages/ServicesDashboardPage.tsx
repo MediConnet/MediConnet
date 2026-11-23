@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Business, Category, FileDownload, LocalPharmacy, LocationOn, Science, AirportShuttle,
   Inventory, MedicalServices, Refresh, Spa,
@@ -14,11 +15,6 @@ import { useServiceStats } from "../hooks/useServiceStats";
 import { useActiveServices } from "../hooks/useActiveServices";
 import { DataTable, TableToolbar, TablePageLayout } from "../../../../shared/components/DataTable";
 
-const CURRENT_ADMIN = {
-  name: "Administrador General",
-  roleLabel: "Administrator",
-  initials: "AG",
-};
 
 const SERVICE_ICONS: Record<string, React.ReactNode> = {
   doctor: <MedicalServices />,
@@ -51,6 +47,7 @@ const SERVICE_COLORS: Record<string, string> = {
 };
 
 export const ServicesDashboardPage = () => {
+  const headerProfile = useHeaderProfile();
   const { stats, isLoading: statsLoading } = useServiceStats();
   
   // Estados para la tabla
@@ -188,7 +185,7 @@ export const ServicesDashboardPage = () => {
   };
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <TablePageLayout>
         {/* --- SECCIÓN 1: Tarjetas de Estadísticas --- */}
         <Box mb={4}>

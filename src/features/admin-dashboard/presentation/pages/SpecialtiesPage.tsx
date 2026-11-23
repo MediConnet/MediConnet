@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Add,
   Edit,
@@ -25,12 +26,6 @@ import type { GridPaginationModel, GridColDef, GridRenderCellParams } from "@mui
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
 
-const CURRENT_ADMIN = {
-  name: "Administrador",
-  roleLabel: "Administrador",
-  initials: "AD",
-  isActive: true,
-};
 
 const COLOR_OPTIONS = [
   '#4CAF50', '#F44336', '#FF9800', '#E91E63', '#00BCD4',
@@ -40,6 +35,7 @@ const COLOR_OPTIONS = [
 ];
 
 export const SpecialtiesPage = () => {
+  const headerProfile = useHeaderProfile();
   const { specialties, loading, error, total, loadSpecialties, createSpecialty, updateSpecialty, deleteSpecialty, clearError } = useAdminSpecialties();
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
@@ -194,7 +190,7 @@ export const SpecialtiesPage = () => {
   ];
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <TablePageLayout>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>

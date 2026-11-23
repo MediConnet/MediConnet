@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Add,
   Edit,
@@ -35,14 +36,9 @@ import { usePharmacyChains } from "../hooks/usePharmacyChains";
 import type { PharmacyChain } from "../../domain/pharmacy-chain.entity";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 
-const CURRENT_ADMIN = {
-  name: "Administrador",
-  roleLabel: "Administrador",
-  initials: "AD",
-  isActive: true,
-};
 
 export const PharmacyChainsPage = () => {
+  const headerProfile = useHeaderProfile();
   const { chains, loading, error, total, setPage, setPageSize, createChain, updateChain, deleteChain, clearError } = usePharmacyChains();
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -214,7 +210,7 @@ export const PharmacyChainsPage = () => {
 
   if (loading && chains.length === 0) {
     return (
-      <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+      <DashboardLayout role="ADMIN" userProfile={headerProfile}>
         <Box sx={{ p: 3, maxWidth: 1400, margin: "0 auto" }}>
           <Typography>Cargando cadenas de farmacias...</Typography>
         </Box>
@@ -223,7 +219,7 @@ export const PharmacyChainsPage = () => {
   }
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <Box sx={{ p: 3, maxWidth: 1400, margin: "0 auto" }}>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>

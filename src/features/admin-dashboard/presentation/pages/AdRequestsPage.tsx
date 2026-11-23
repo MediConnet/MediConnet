@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Business, Campaign, Check, Close, LocalHospital, LocalPharmacy,
   Science, AirportShuttle, Inventory, Visibility,
@@ -20,7 +21,6 @@ import { DataTable, TableToolbar, TablePageLayout } from "../../../../shared/com
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
 
-const CURRENT_ADMIN = { name: "Admin General", roleLabel: "Super Admin", initials: "AG" };
 
 const SERVICE_ICONS: Record<string, React.ReactNode> = {
   doctor: <LocalHospital />, pharmacy: <LocalPharmacy />, laboratory: <Science />,
@@ -28,6 +28,7 @@ const SERVICE_ICONS: Record<string, React.ReactNode> = {
 };
 
 export const AdRequestsPage = () => {
+  const headerProfile = useHeaderProfile();
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   const [searchText, setSearchText] = useState("");
 
@@ -178,7 +179,7 @@ export const AdRequestsPage = () => {
   return (
     <DashboardLayout
       role="ADMIN"
-      userProfile={CURRENT_ADMIN}
+      userProfile={headerProfile}
       appointments={adminAppointments}
       notificationsVariant="professional"
       notificationsViewAllPath={notificationsViewAllPath}

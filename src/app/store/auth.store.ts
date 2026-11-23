@@ -74,12 +74,16 @@ export const useAuthStore = create<AuthState>()(
         if (token) {
           try {
             // Usamos fetch nativo para evitar dependencias circulares con axios/httpClient
+            // Se manda el refresh token: es el que identifica la sesion en el
+            // servidor, asi se cierra solo esta y no las de otros dispositivos.
+            const refreshToken = localStorage.getItem('refreshToken');
             await fetch(`${API_URL}/auth/logout`, {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
-              }
+              },
+              body: JSON.stringify(refreshToken ? { refreshToken } : {}),
             });
             logger.log('✅ [STORE] Sesión revocada en el servidor');
           } catch (error) {

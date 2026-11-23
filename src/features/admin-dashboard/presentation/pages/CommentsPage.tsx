@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import React, { useState } from "react";
 import { Box, Typography, Chip, IconButton, Stack, Tooltip } from "@mui/material";
 import { GridColDef, GridPaginationModel } from "@mui/x-data-grid";
@@ -14,11 +15,6 @@ import { CommentDetailModal } from "../components/CommentDetailModal";
 import { CommentResponseModal } from "../components/CommentResponseModal";
 import { Comment } from "../../domain/comment.entity";
 
-const CURRENT_ADMIN = {
-  name: "Administrador",
-  email: "admin@mediconnect.ec",
-  avatar: "",
-};
 
 const statusColors: Record<string, "warning" | "info" | "success" | "error"> = {
   PENDING: "warning",
@@ -35,6 +31,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export const CommentsPage: React.FC = () => {
+  const headerProfile = useHeaderProfile();
   const {
     comments,
     loading,
@@ -181,7 +178,7 @@ export const CommentsPage: React.FC = () => {
   };
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <TablePageLayout>
         <TableToolbar
           title="Comentarios"

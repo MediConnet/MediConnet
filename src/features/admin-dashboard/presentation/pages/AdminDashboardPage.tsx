@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   AccessTime,
   AirportShuttle,
@@ -19,13 +20,9 @@ import { StatusCard } from "../components/StatusCard";
 import { useDashboardStats } from "../hooks/useDashboardStats";
 import { useAdminNotificationsLayout } from "../hooks/useAdminNotificationsLayout";
 
-const CURRENT_ADMIN = {
-  name: "Admin General",
-  roleLabel: "Super Admin",
-  initials: "AG",
-};
 
 export const AdminDashboardPage = () => {
+  const headerProfile = useHeaderProfile();
   const { data: stats, isLoading, error } = useDashboardStats();
   const { appointments: adminAppointments, notificationsViewAllPath } = useAdminNotificationsLayout();
 
@@ -33,7 +30,7 @@ export const AdminDashboardPage = () => {
     return (
       <DashboardLayout 
         role="ADMIN" 
-        userProfile={CURRENT_ADMIN}
+        userProfile={headerProfile}
         appointments={adminAppointments}
         notificationsVariant="professional"
         notificationsViewAllPath={notificationsViewAllPath}
@@ -76,7 +73,7 @@ export const AdminDashboardPage = () => {
   return (
     <DashboardLayout 
       role="ADMIN" 
-      userProfile={CURRENT_ADMIN}
+      userProfile={headerProfile}
       appointments={adminAppointments}
       notificationsVariant="professional"
       notificationsViewAllPath={notificationsViewAllPath}
