@@ -59,6 +59,10 @@ export const LoginPage = () => {
     open: boolean;
     title: string;
     message: string;
+    /** Texto del boton cuando el error ofrece una salida concreta. */
+    buttonText?: string;
+    /** Que hacer al pulsarlo. Si no se define, solo cierra el modal. */
+    onAction?: () => void;
   }>({ open: false, title: "", message: "" });
 
   const loginInitialValues = useMemo(
@@ -180,6 +184,22 @@ export const LoginPage = () => {
 
         const apiError = error as { status?: number; code?: string; message?: string };
         const errorCode = apiError.code;
+
+        // Bloqueo por intentos fallidos. Casi siempre es alguien que olvido su
+        // contrasena, asi que el modal lleva directo a recuperarla: al
+        // completarla el bloqueo se libera y puede entrar sin esperar.
+        if (errorCode === "TOO_MANY_ATTEMPTS" || apiError.status === 429) {
+          setErrorModal({
+            open: true,
+            title: "Demasiados intentos",
+            message:
+              apiError.message ||
+              "Has fallado varias veces. Puedes esperar unos minutos o recuperar tu contraseña.",
+            buttonText: "Recuperar contraseña",
+            onAction: () => navigate(ROUTES.FORGOT_PASSWORD),
+          });
+          return;
+        }
 
         if (errorCode === "USER_NOT_FOUND") {
           setErrorModal({
@@ -483,7 +503,12 @@ export const LoginPage = () => {
         open={errorModal.open}
         title={errorModal.title}
         message={errorModal.message}
-        onAction={() => setErrorModal({ open: false, title: "", message: "" })}
+        buttonText={errorModal.buttonText}
+        onAction={() => {
+          const accion = errorModal.onAction;
+          setErrorModal({ open: false, title: "", message: "" });
+          accion?.();
+        }}
       />
     </Box>
   );

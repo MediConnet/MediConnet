@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import { Box, Divider, Paper, Skeleton, Typography, Button } from "@mui/material";
 import { DashboardLayout } from "../../../../shared/layouts/DashboardLayout";
 import { SettingsItem } from "../../../admin-dashboard/presentation/components/SettingsItem";
@@ -6,13 +7,9 @@ import { useAdminNotificationsLayout } from "../../../admin-dashboard/presentati
 import { Save } from "@mui/icons-material";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 
-const CURRENT_ADMIN = {
-  name: "Administrador General",
-  roleLabel: "Administrator",
-  initials: "AG",
-};
 
 export const SettingsPage = () => {
+  const headerProfile = useHeaderProfile();
   const { settings, isLoading, isSaving, toggleSetting, saveSettings } = useAdminSettings();
   const { appointments: adminAppointments, notificationsViewAllPath } = useAdminNotificationsLayout();
   const feedback = useFeedbackStore();
@@ -30,7 +27,7 @@ export const SettingsPage = () => {
     return (
       <DashboardLayout 
         role="ADMIN" 
-        userProfile={CURRENT_ADMIN}
+        userProfile={headerProfile}
         appointments={adminAppointments}
         notificationsVariant="professional"
         notificationsViewAllPath={notificationsViewAllPath}
@@ -49,7 +46,7 @@ export const SettingsPage = () => {
   return (
     <DashboardLayout 
       role="ADMIN" 
-      userProfile={CURRENT_ADMIN}
+      userProfile={headerProfile}
       appointments={adminAppointments}
       notificationsVariant="professional"
       notificationsViewAllPath={notificationsViewAllPath}

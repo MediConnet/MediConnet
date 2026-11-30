@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Campaign,
   CheckCircle,
@@ -27,11 +28,6 @@ import { useAdminNotificationsLayout } from "../hooks/useAdminNotificationsLayou
 import { getAdRequestsUseCase } from "../../application/get-ad-requests.usecase";
 import type { AdRequest } from "../../domain/ad-request.entity";
 
-const CURRENT_ADMIN = {
-  name: "Admin General",
-  roleLabel: "Super Admin",
-  initials: "AG",
-};
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -66,6 +62,7 @@ const getStatusLabel = (status: string) => {
 const getTabLabel = (label: string, count: number) => `${label} (${count})`;
 
 export const AdsOverviewPage = () => {
+  const headerProfile = useHeaderProfile();
   const [ads, setAds] = useState<AdRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [tabIndex, setTabIndex] = useState(0);
@@ -103,7 +100,7 @@ export const AdsOverviewPage = () => {
   return (
     <DashboardLayout
       role="ADMIN"
-      userProfile={CURRENT_ADMIN}
+      userProfile={headerProfile}
       appointments={appointments}
       notificationsVariant="professional"
       notificationsViewAllPath={notificationsViewAllPath}

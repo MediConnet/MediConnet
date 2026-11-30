@@ -1,6 +1,7 @@
 import { Delete, Edit, WhatsApp } from "@mui/icons-material";
 import { Box, Chip, IconButton, Stack, Typography } from "@mui/material";
 import { DataGrid, type GridColDef, type GridPaginationModel } from "@mui/x-data-grid";
+import { FEATURES } from "../../../../shared/constants/features";
 import type { PharmacyBranch } from "../../domain/pharmacy-branch.entity";
 
 interface Props {
@@ -126,7 +127,9 @@ export const PharmacyBranchesTable = ({
         </Stack>
       ),
     },
-    {
+    // Columna de delivery: solo se arma cuando la funcionalidad este activa.
+    // Se filtra mas abajo con .filter(Boolean).
+    ...(FEATURES.DELIVERY ? [{
       field: "hasHomeDelivery",
       headerName: "Delivery",
       width: 120,
@@ -161,7 +164,7 @@ export const PharmacyBranchesTable = ({
           )}
         </Box>
       ),
-    },
+    }] as GridColDef<PharmacyBranch>[] : []),
     {
       field: "isActive",
       headerName: "Estado",

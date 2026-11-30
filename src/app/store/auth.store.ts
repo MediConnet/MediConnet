@@ -59,6 +59,8 @@ export const useAuthStore = create<AuthState>()(
         // 2. Compatibilidad Legacy
         try {
           localStorage.setItem('accessToken', token);
+          // El refresh token lo guarda http.ts al recibirlo del login; aqui
+          // solo se limpia al cerrar sesion.
         } catch (e) {
           console.error("Error saving legacy tokens", e);
         }
@@ -72,12 +74,16 @@ export const useAuthStore = create<AuthState>()(
         if (token) {
           try {
             // Usamos fetch nativo para evitar dependencias circulares con axios/httpClient
+            // Se manda el refresh token: es el que identifica la sesion en el
+            // servidor, asi se cierra solo esta y no las de otros dispositivos.
+            const refreshToken = localStorage.getItem('refreshToken');
             await fetch(`${API_URL}/auth/logout`, {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
-              }
+              },
+              body: JSON.stringify(refreshToken ? { refreshToken } : {}),
             });
             logger.log('✅ [STORE] Sesión revocada en el servidor');
           } catch (error) {
@@ -96,7 +102,8 @@ export const useAuthStore = create<AuthState>()(
         // 3. Limpieza Legacy
         localStorage.removeItem('accessToken');
         localStorage.removeItem('auth-token'); 
-        localStorage.removeItem('token');      
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');      
       },
 
       updateUser: (userData) => {

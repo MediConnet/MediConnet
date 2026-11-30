@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Assignment, Cancel, CheckCircle, Edit, Notifications, History, Refresh, Download,
 } from "@mui/icons-material";
@@ -15,11 +16,6 @@ import { DataTable, TableToolbar, TablePageLayout } from "../../../../shared/com
 import { getActivityHistoryUseCase } from "../../application/get-activity-history.usecase";
 import type { ActivityHistory, ActivityType } from "../../domain/activity-history.entity";
 
-const CURRENT_ADMIN = {
-  name: "Administrador General",
-  roleLabel: "Administrator",
-  initials: "AG",
-};
 
 const ACTIVITY_CONFIG: Record<ActivityType, { icon: React.ReactNode; colorBg: string; colorText: string; label: string }> = {
   REGISTRATION: { icon: <Assignment fontSize="small" />, colorBg: "#E0F2F1", colorText: "#009688", label: "Registro" },
@@ -39,6 +35,7 @@ const TYPE_OPTIONS = [
 ];
 
 export const ActivityPage = () => {
+  const headerProfile = useHeaderProfile();
   const [rows, setRows] = useState<ActivityHistory[]>([]);
   const [total, setTotal] = useState(0);
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
@@ -166,7 +163,7 @@ export const ActivityPage = () => {
   ];
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <TablePageLayout>
         <TableToolbar
           title="Historial de Actividad"

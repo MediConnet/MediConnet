@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Add,
   Edit,
@@ -25,16 +26,11 @@ import type { GridPaginationModel, GridColDef, GridRenderCellParams } from "@mui
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
 
-const CURRENT_ADMIN = {
-  name: "Administrador",
-  roleLabel: "Administrador",
-  initials: "AD",
-  isActive: true,
-};
 
 const LETTERS_AND_SPACES_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/;
 
 export const CitiesPage = () => {
+  const headerProfile = useHeaderProfile();
   const { cities, loading, error, total, loadCities, createCity, updateCity, deleteCity, clearError } = useAdminCities();
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 20 });
@@ -205,7 +201,7 @@ export const CitiesPage = () => {
   ];
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <TablePageLayout>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>

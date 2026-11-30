@@ -1,3 +1,4 @@
+import { FEATURES } from "../../../../shared/constants/features";
 import { ContactPhone, Star, Visibility } from "@mui/icons-material";
 import {
   Box,
@@ -49,7 +50,7 @@ export const PharmacySettingsPage = () => {
 
   const isLoading = isLoadingProfile || isLoadingSettings;
 
-  if (isLoading || !profile || !settings) {
+  if (isLoading || !profile) {
     return (
       <DashboardLayout
         role="PROVIDER"
@@ -140,6 +141,7 @@ export const PharmacySettingsPage = () => {
             </Typography>
           </Box>
 
+          {FEATURES.NOTIFICATION_PREFERENCES && settings && (
           <Box>
             <Typography variant="subtitle1" fontWeight={700} mb={2}>
               Notificaciones
@@ -191,6 +193,7 @@ export const PharmacySettingsPage = () => {
               </Box>
             </Stack>
           </Box>
+          )}
         </Paper>
       </Box>
     </DashboardLayout>

@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   AirportShuttle,
   Business,
@@ -32,11 +33,6 @@ import type { AdRequest } from "../../domain/ad-request.entity";
 import { useHistoryRequests } from "../hooks/useHistoryRequests";
 import { useAdRequests } from "../hooks/useAdRequests";
 
-const CURRENT_ADMIN = {
-  name: "Admin General",
-  roleLabel: "Super Admin",
-  initials: "AG",
-};
 
 const SERVICE_ICONS: Record<string, React.ReactNode> = {
   doctor: <MedicalServices />,
@@ -88,6 +84,7 @@ const SERVICE_TYPE_OPTIONS = [
 ];
 
 export const HistoryPage = () => {
+  const headerProfile = useHeaderProfile();
   const [activeTab, setActiveTab] = useState<"providers" | "ads">("providers");
   const [searchText, setSearchText] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -364,7 +361,7 @@ export const HistoryPage = () => {
   ), [dateFrom, dateTo]);
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <TablePageLayout>
         <TableToolbar
           title="Historial de Solicitudes"

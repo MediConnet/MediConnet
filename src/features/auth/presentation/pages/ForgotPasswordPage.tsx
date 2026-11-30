@@ -53,13 +53,29 @@ export const ForgotPasswordPage = () => {
           return;
         }
 
+        // El httpClient no reenvia el error de axios: lanza un Error propio con
+        // `status` y `code` en la raiz. Mirar `err.response.status` era mirar
+        // undefined, asi que la rama del 404 no se ejecutaba nunca.
+        const status: number | undefined = err?.status ?? err?.response?.status;
+
         let errorMessage = "Ocurrió un error. Verifica tu conexión o intenta más tarde.";
 
-        if (err.response?.status === 404) {
+        if (status === 404) {
           errorMessage = "El correo electrónico no está registrado.";
+        } else if (status === 400) {
+          errorMessage = "Revisa el correo ingresado: no tiene un formato válido.";
+        } else if (status === 429) {
+          errorMessage = "Demasiados intentos. Espera unos minutos antes de volver a intentarlo.";
+        } else if (err?.message) {
+          errorMessage = err.message;
         }
 
-        formik.setFieldError("email", errorMessage);
+        // Se muestra con el mismo aviso que el exito, no con setFieldError:
+        // Formik limpia los errores de campo en la siguiente validacion, asi
+        // que el mensaje desaparecia antes de que al usuario le diera tiempo a
+        // leerlo. Ese es el motivo de que "no pasara nada" al enviar un correo
+        // incorrecto.
+        feedback.showFeedback('error', 'No se pudo enviar', errorMessage);
       }
     },
   });

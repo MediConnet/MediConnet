@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   AirportShuttle,
   Assignment,
@@ -51,11 +52,6 @@ import {
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
 
-const CURRENT_ADMIN = {
-  name: "Admin General",
-  roleLabel: "Super Admin",
-  initials: "AG",
-};
 
 const SERVICE_TYPE_OPTIONS = [
   { value: "", label: "Todos los servicios" },
@@ -70,6 +66,7 @@ const SERVICE_TYPE_OPTIONS = [
 ];
 
 export const RequestsPage = () => {
+  const headerProfile = useHeaderProfile();
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   const [serverStatusFilter, setServerStatusFilter] = useState<"all" | "PENDING" | "APPROVED" | "REJECTED">("PENDING");
   const [serverSearchText, setServerSearchText] = useState("");
@@ -430,7 +427,7 @@ export const RequestsPage = () => {
   return (
     <DashboardLayout 
       role="ADMIN" 
-      userProfile={CURRENT_ADMIN}
+      userProfile={headerProfile}
       appointments={adminAppointments}
       notificationsVariant="professional"
       notificationsViewAllPath={notificationsViewAllPath}

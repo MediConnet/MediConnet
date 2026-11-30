@@ -262,7 +262,17 @@ export const RegisterPage = () => {
       baseSchema.googleMapsUrl = Yup.string().notRequired();
 
       if (selectedType === "pharmacy") {
-        baseSchema.chainId = Yup.string().required("Selecciona una cadena de farmacia");
+        // La cadena es opcional a proposito: el desplegable ofrece "No
+        // pertenezco a ninguna cadena" (valor vacio) y la regla de abajo pide
+        // el nombre de la farmacia justo en ese caso.
+        //
+        // Antes era `.required()`, que rechaza la cadena vacia: elegir esa
+        // opcion bloqueaba el formulario con "Selecciona una cadena de
+        // farmacia" y no habia forma de registrar una farmacia independiente.
+        // De ahi salio el apaño de crear una cadena llamada "Sin cadena" en la
+        // base, que luego hacia que el nombre comercial de esas farmacias
+        // acabara siendo el del representante.
+        baseSchema.chainId = Yup.string().notRequired();
         baseSchema.nombreServicio = Yup.string().when("chainId", {
           is: (chainId: string) => !chainId || chainId === "",
           then: (schema) =>

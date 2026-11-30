@@ -215,10 +215,13 @@ export const AppRouter = () => {
         </Route>
 
         {/* --- RUTAS DE PROVEEDORES (Estructura Anidada) --- */}
-        <Route 
-          path="/provider" 
+        {/* Sin "patient": un paciente no tiene panel de proveedor. El backend ya
+            rechaza sus peticiones por rol, pero la interfaz se abria igual y
+            mostraba pantallas vacias o con errores. */}
+        <Route
+          path="/provider"
           element={
-            <RoleRoute allowedRoles={["provider", "patient", "profesional"]}>
+            <RoleRoute allowedRoles={["provider", "profesional"]}>
               <Outlet />
             </RoleRoute>
           }

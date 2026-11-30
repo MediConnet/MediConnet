@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import {
   Add, Campaign, Delete, Edit, ToggleOff, ToggleOn,
 } from "@mui/icons-material";
@@ -15,7 +16,6 @@ import { DataTable, TableToolbar, TablePageLayout } from "../../../../shared/com
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
 
-const CURRENT_ADMIN = { name: "Admin General", roleLabel: "Super Admin", initials: "AG" };
 
 const STATUS_COLORS: Record<string, "warning" | "success" | "error" | "default"> = {
   PENDING: "warning", APPROVED: "success", REJECTED: "error",
@@ -46,6 +46,7 @@ function toBase64(file: File): Promise<string> {
 }
 
 export const AdsManagementPage = () => {
+  const headerProfile = useHeaderProfile();
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: 10 });
   const { ads, pagination, isLoading, createAd, updateAd, deleteAd, toggleAd, refetch } = useAdminAds();
   const { appointments, notificationsViewAllPath } = useAdminNotificationsLayout();
@@ -219,7 +220,7 @@ export const AdsManagementPage = () => {
   ];
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN} appointments={appointments}
+    <DashboardLayout role="ADMIN" userProfile={headerProfile} appointments={appointments}
       notificationsVariant="professional" notificationsViewAllPath={notificationsViewAllPath}>
       <TablePageLayout>
         <TableToolbar

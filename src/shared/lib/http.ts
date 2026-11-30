@@ -103,8 +103,59 @@ httpClient.interceptors.request.use(
 // ---------------------------------------------------------------------------
 // 2. INTERCEPTOR DE RESPONSE (Manejo de Errores y desactivar Loading)
 // ---------------------------------------------------------------------------
+/**
+ * Renovacion del access token.
+ *
+ * El access token dura poco a proposito (JWT_ACCESS_TOKEN_EXPIRATION en el
+ * backend). Antes un 401 cerraba la sesion directamente, asi que acortar su
+ * vida habria echado al usuario del panel cada pocos minutos. Ahora se intenta
+ * renovar y se repite la peticion; solo si eso falla se cierra sesion.
+ */
+let renovacionEnCurso: Promise<string | null> | null = null;
+
+async function renovarAccessToken(): Promise<string | null> {
+  if (renovacionEnCurso) return renovacionEnCurso;
+
+  renovacionEnCurso = (async () => {
+    try {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (!refreshToken) return null;
+
+      // axios "pelado" para no pasar por estos mismos interceptores.
+      const respuesta = await axios.post(
+        `${httpClient.defaults.baseURL}/auth/refresh`,
+        { refreshToken },
+      );
+
+      const datos = respuesta.data?.data ?? respuesta.data;
+      const nuevoAccess: string | undefined = datos?.accessToken || datos?.token;
+      const nuevoRefresh: string | undefined = datos?.refreshToken;
+      if (!nuevoAccess) return null;
+
+      useAuthStore.setState({ token: nuevoAccess });
+      localStorage.setItem('accessToken', nuevoAccess);
+      if (nuevoRefresh) localStorage.setItem('refreshToken', nuevoRefresh);
+
+      httpLog.info('Sesion renovada');
+      return nuevoAccess;
+    } catch {
+      return null;
+    } finally {
+      renovacionEnCurso = null;
+    }
+  })();
+
+  return renovacionEnCurso;
+}
+
 httpClient.interceptors.response.use(
   (response: AxiosResponse) => {
+    // El login y la renovacion devuelven un refresh token: se guarda aqui para
+    // que valga igual desde cualquier pantalla que inicie sesion.
+    const datosLogin = response.data?.data ?? response.data;
+    if (datosLogin?.refreshToken && typeof datosLogin.refreshToken === 'string') {
+      localStorage.setItem('refreshToken', datosLogin.refreshToken);
+    }
     // ⭐ Desactivar loading en respuesta exitosa
     const isQuickRequest = response.config.url?.includes('/auth/me') || response.config.url?.includes('/health');
     if (!isQuickRequest) {
@@ -112,7 +163,7 @@ httpClient.interceptors.response.use(
     }
     return response;
   },
-  (error: AxiosError<{ success?: boolean; message?: string; code?: string; errors?: { code?: string } }>) => {
+  async (error: AxiosError<{ success?: boolean; message?: string; code?: string; errors?: { code?: string } }>) => {
     const isQuickRequest =
       error.config?.url?.includes('/auth/me') || error.config?.url?.includes('/health');
     if (!isQuickRequest) {
@@ -132,8 +183,23 @@ httpClient.interceptors.response.use(
       url.includes('/auth/register') ||
       url.includes('/auth/change-password') ||
       url.includes('/auth/forgot-password') ||
-      url.includes('/auth/reset-password');
-    if (status === 401 && !isAuthEndpoint) {
+      url.includes('/auth/reset-password') ||
+      url.includes('/auth/refresh');
+
+    const original = error.config as (typeof error.config & { _reintentado?: boolean }) | undefined;
+
+    if (status === 401 && !isAuthEndpoint && original) {
+      if (!original._reintentado) {
+        original._reintentado = true;
+        const nuevoToken = await renovarAccessToken();
+        if (nuevoToken) {
+          original.headers = {
+            ...(original.headers || {}),
+            Authorization: `Bearer ${nuevoToken}`,
+          } as typeof original.headers;
+          return httpClient(original);
+        }
+      }
       httpLog.warn('Sesión expirada o token inválido — cerrando sesión');
       useAuthStore.getState().logout();
     }

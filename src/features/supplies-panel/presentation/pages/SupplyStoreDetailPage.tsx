@@ -7,6 +7,7 @@ import { ReviewForm } from '../components/ReviewForm';
 import { ReviewItem } from '../components/ReviewItem';
 import { Footer } from '../../../../shared/components/Footer';
 import { useFeedbackStore } from '../../../../app/store/feedback.store';
+import { FEATURES } from '../../../../shared/constants/features';
 
 export const SupplyStoreDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -128,8 +129,8 @@ export const SupplyStoreDetailPage = () => {
               </Typography>
             </Box>
 
-            {/* Entrega a domicilio */}
-            {supplyStore.hasDelivery && (
+            {/* Entrega a domicilio (oculto mientras no exista el servicio) */}
+            {FEATURES.DELIVERY && supplyStore.hasDelivery && (
               <Box
                 sx={{
                   backgroundColor: '#fed7aa',

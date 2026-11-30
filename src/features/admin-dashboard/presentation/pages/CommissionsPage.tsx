@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import { useState } from "react";
 import { Box, Paper, Tab, Tabs, Typography, Divider, Button } from "@mui/material";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
@@ -7,11 +8,6 @@ import { CommissionSettingItem } from "../components/CommissionSettingItem";
 import { useAdminSettings } from "../hooks/useAdminSettings";
 import { LoadingSpinner } from "../../../../shared/components/LoadingSpinner";
 
-const CURRENT_ADMIN = {
-  name: "Administrador General",
-  roleLabel: "Administrator",
-  initials: "AG",
-};
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -28,6 +24,7 @@ const TabPanel = ({ children, value, index }: TabPanelProps) => {
 };
 
 export const CommissionsPage = () => {
+  const headerProfile = useHeaderProfile();
   const { settings, isLoading, isSaving, updateCommission, saveSettings } = useAdminSettings();
   const [activeTab, setActiveTab] = useState(0);
   const [hasChanges, setHasChanges] = useState(false);
@@ -60,7 +57,7 @@ export const CommissionsPage = () => {
 
   if (isLoading || !settings) {
     return (
-      <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+      <DashboardLayout role="ADMIN" userProfile={headerProfile}>
         <Box sx={{ p: 3 }}>
           <LoadingSpinner text="Cargando configuración..." />
         </Box>
@@ -69,7 +66,7 @@ export const CommissionsPage = () => {
   }
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <Box sx={{ p: 3, maxWidth: 1200, margin: "0 auto" }}>
         <Box sx={{ mb: 3 }}>
           <Typography variant="h5" fontWeight={700} gutterBottom>

@@ -1,3 +1,4 @@
+import { useHeaderProfile } from "../../../../shared/hooks/useHeaderProfile";
 import { AttachMoney, CreditCard, Visibility, CheckCircle, Payment as PaymentIcon, AccountBalance, Business, LocalHospital, History, Refresh, Download, Close, Undo, Spa } from "@mui/icons-material";
 import {
   Avatar,
@@ -51,11 +52,6 @@ import {
   type AdminRefundRequest
 } from "../../infrastructure/admin-payments.api";
 
-const CURRENT_ADMIN = {
-  name: "Admin General",
-  roleLabel: "Super Admin",
-  initials: "AG",
-};
 
 const getStatusChipProps = (status: string) => {
   const norm = (status || '').toUpperCase();
@@ -81,6 +77,7 @@ const getStatusChipProps = (status: string) => {
 };
 
 export const PaymentsPage = () => {
+  const headerProfile = useHeaderProfile();
   const [currentTab, setCurrentTab] = useState(0);
   const [payments, setPayments] = useState<AdminDoctorPayment[]>([]);
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "paid">("all");
@@ -1278,7 +1275,7 @@ export const PaymentsPage = () => {
 
 
   return (
-    <DashboardLayout role="ADMIN" userProfile={CURRENT_ADMIN}>
+    <DashboardLayout role="ADMIN" userProfile={headerProfile}>
       <Box sx={{ p: 3, maxWidth: 1400, margin: "0 auto" }}>
         <Stack direction="row" spacing={2} alignItems="center" mb={3}>
           <AttachMoney sx={{ fontSize: 32, color: "primary.main" }} />
