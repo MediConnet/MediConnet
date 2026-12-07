@@ -11,6 +11,8 @@ export interface Payment {
   status: "pending" | "paid";
   paymentMethod: "card" | "cash";
   createdAt: string;
+  receiptUrl?: string | null;
+  payoutDate?: string | null;
   
   // Fuente del pago
   source: PaymentSource; // 'admin' = médico independiente, 'clinic' = médico de clínica

@@ -11,6 +11,8 @@ export interface Payment {
   status: "pending" | "paid";
   paymentMethod: "card" | "cash";
   createdAt: string;
+  receiptUrl?: string | null;
+  payoutDate?: string | null;
 
   source: PaymentSource;
   clinicId?: string;

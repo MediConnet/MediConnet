@@ -53,6 +53,58 @@ import {
 } from "../../infrastructure/admin-payments.api";
 
 
+const MAX_RECEIPT_SIZE_BYTES = 5 * 1024 * 1024;
+
+const readFileAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+    reader.readAsDataURL(file);
+  });
+
+interface ReceiptPickerProps {
+  image: string | null;
+  error: string | null;
+  disabled?: boolean;
+  onSelect: (file: File) => void;
+}
+
+const ReceiptPicker = ({ image, error, disabled, onSelect }: ReceiptPickerProps) => (
+  <Box>
+    <Typography variant="subtitle2" color="text.secondary" gutterBottom>Comprobante de pago *</Typography>
+    <Paper elevation={0} sx={{ p: 2, bgcolor: "#f9fafb", border: "1px dashed #9ca3af" }}>
+      <Stack direction="row" spacing={2} alignItems="center">
+        {image && (
+          <Box
+            component="img"
+            src={image}
+            alt="Vista previa del comprobante"
+            sx={{ width: 80, height: 80, objectFit: "cover", borderRadius: 1, border: "1px solid #e5e7eb" }}
+          />
+        )}
+        <Button variant="outlined" component="label" size="small" disabled={disabled} sx={{ textTransform: "none" }}>
+          {image ? "Cambiar imagen" : "Seleccionar imagen"}
+          <input
+            type="file"
+            hidden
+            accept="image/*"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onSelect(file);
+            }}
+          />
+        </Button>
+      </Stack>
+      <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+        Imagen de la transferencia realizada. Máximo 5 MB.
+      </Typography>
+      {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
+    </Paper>
+  </Box>
+);
+
 const getStatusChipProps = (status: string) => {
   const norm = (status || '').toUpperCase();
   if (['PAID', 'COMPLETED', 'SUCCESS'].includes(norm)) {
@@ -112,6 +164,12 @@ export const PaymentsPage = () => {
   const [isClinicPaymentConfirmDialogOpen, setIsClinicPaymentConfirmDialogOpen] = useState(false);
   const [clinicToPay, setClinicToPay] = useState<AdminClinicPayment | null>(null);
   const [doctorToPay, setDoctorToPay] = useState<string | null>(null);
+  const [doctorReceipt, setDoctorReceipt] = useState<string | null>(null);
+  const [doctorReceiptError, setDoctorReceiptError] = useState<string | null>(null);
+  const [isSubmittingDoctorPayment, setIsSubmittingDoctorPayment] = useState(false);
+  const [aestheticReceipt, setAestheticReceipt] = useState<string | null>(null);
+  const [aestheticReceiptError, setAestheticReceiptError] = useState<string | null>(null);
+  const [isSubmittingAestheticPayment, setIsSubmittingAestheticPayment] = useState(false);
   const [clinicStatusFilter, setClinicStatusFilter] = useState<"all" | "pending" | "paid">("all");
   const [clinicSearchFilter, setClinicSearchFilter] = useState<string>("all");
   
@@ -243,9 +301,32 @@ export const PaymentsPage = () => {
     setIsPaymentConfirmDialogOpen(true);
   };
 
-  const confirmPayment = async () => {
-    if (!doctorToPay) return;
+  const closeDoctorPaymentDialog = () => {
+    setIsPaymentConfirmDialogOpen(false);
+    setDoctorToPay(null);
+    setDoctorReceipt(null);
+    setDoctorReceiptError(null);
+  };
 
+  const handleDoctorReceiptSelect = async (file: File) => {
+    if (file.size > MAX_RECEIPT_SIZE_BYTES) {
+      setDoctorReceipt(null);
+      setDoctorReceiptError("La imagen supera el tamaño máximo de 5 MB.");
+      return;
+    }
+    try {
+      setDoctorReceipt(await readFileAsDataUrl(file));
+      setDoctorReceiptError(null);
+    } catch {
+      setDoctorReceipt(null);
+      setDoctorReceiptError("No se pudo leer la imagen seleccionada.");
+    }
+  };
+
+  const confirmPayment = async () => {
+    if (!doctorToPay || !doctorReceipt || isSubmittingDoctorPayment) return;
+
+    setIsSubmittingDoctorPayment(true);
     try {
       // Obtener IDs de pagos pendientes del doctor
       const doctorPayments = payments.filter(
@@ -257,7 +338,7 @@ export const PaymentsPage = () => {
       const providerId = doctorPayments[0]?.providerId;
       if (!providerId) return;
 
-      await markDoctorPaymentsAsPaidAPI(providerId, paymentIds);
+      await markDoctorPaymentsAsPaidAPI(providerId, paymentIds, doctorReceipt);
 
       // Actualizar estado local
       setPayments((prevPayments) =>
@@ -269,12 +350,27 @@ export const PaymentsPage = () => {
         })
       );
 
-      setIsPaymentConfirmDialogOpen(false);
-      setDoctorToPay(null);
+      closeDoctorPaymentDialog();
+      reloadProviderPayments();
     } catch (err: any) {
       feedback.showFeedback('error', 'Error', getUserFriendlyMessage(err, { fallback: 'No fue posible marcar los pagos como pagados.' }));
+    } finally {
+      setIsSubmittingDoctorPayment(false);
     }
   };
+  const reloadProviderPayments = async () => {
+    try {
+      const [doctorPaymentsData, aestheticPaymentsData] = await Promise.all([
+        getAdminDoctorPaymentsAPI({ page: 1, limit: 1000 }),
+        getAdminAestheticPaymentsAPI({ page: 1, limit: 1000 }),
+      ]);
+      setPayments(doctorPaymentsData.data);
+      setAestheticPayments(aestheticPaymentsData.data);
+    } catch {
+      return;
+    }
+  };
+
 
   // Calcular total neto pendiente por doctor
   const getDoctorPendingTotal = (doctorName: string) => {
@@ -290,41 +386,13 @@ export const PaymentsPage = () => {
     return paymentsByDoctor.get(selectedDoctor) || [];
   }, [selectedDoctor, paymentsByDoctor]);
 
-  // Función para obtener datos bancarios del doctor desde localStorage
-  const getDoctorBankAccount = (doctorName: string) => {
-    // Buscar en todos los perfiles de doctores guardados en localStorage
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith("doctor-profile-")) {
-        try {
-          const profile = JSON.parse(localStorage.getItem(key) || "{}");
-          if (profile?.doctor?.name === doctorName && profile?.doctor?.bankAccount) {
-            return profile.doctor.bankAccount;
-          }
-        } catch (error) {
-          console.error("Error reading doctor profile:", error);
-        }
-      }
-    }
-    // Si no encuentra datos bancarios, retornar datos por defecto/mock
-    return {
-      bankName: "Banco Pichincha",
-      accountNumber: "2100123456789",
-      accountType: "checking",
-      accountHolder: doctorName,
-    };
-  };
-
   // Obtener datos bancarios del doctor seleccionado
   const selectedDoctorBankAccount = useMemo(() => {
     if (!selectedDoctor) return null;
-    const paymentWithBank = payments.find(
-      (p) => p.providerName === selectedDoctor && p.doctorBankAccount
+    return (
+      payments.find((p) => p.providerName === selectedDoctor && p.doctorBankAccount)
+        ?.doctorBankAccount ?? null
     );
-    if (paymentWithBank?.doctorBankAccount) {
-      return paymentWithBank.doctorBankAccount;
-    }
-    return getDoctorBankAccount(selectedDoctor);
   }, [selectedDoctor, payments]);
 
   const filteredPayments = useMemo(() => {
@@ -389,9 +457,32 @@ export const PaymentsPage = () => {
     setIsAestheticPaymentConfirmDialogOpen(true);
   };
 
-  const confirmAestheticPayment = async () => {
-    if (!aestheticToPay) return;
+  const closeAestheticPaymentDialog = () => {
+    setIsAestheticPaymentConfirmDialogOpen(false);
+    setAestheticToPay(null);
+    setAestheticReceipt(null);
+    setAestheticReceiptError(null);
+  };
 
+  const handleAestheticReceiptSelect = async (file: File) => {
+    if (file.size > MAX_RECEIPT_SIZE_BYTES) {
+      setAestheticReceipt(null);
+      setAestheticReceiptError("La imagen supera el tamaño máximo de 5 MB.");
+      return;
+    }
+    try {
+      setAestheticReceipt(await readFileAsDataUrl(file));
+      setAestheticReceiptError(null);
+    } catch {
+      setAestheticReceipt(null);
+      setAestheticReceiptError("No se pudo leer la imagen seleccionada.");
+    }
+  };
+
+  const confirmAestheticPayment = async () => {
+    if (!aestheticToPay || !aestheticReceipt || isSubmittingAestheticPayment) return;
+
+    setIsSubmittingAestheticPayment(true);
     try {
       const providerPayments = aestheticPayments.filter(
         (p) => p.providerName === aestheticToPay && p.status === "pending"
@@ -401,7 +492,7 @@ export const PaymentsPage = () => {
       const providerId = providerPayments[0]?.providerId;
       if (!providerId) return;
 
-      await markAestheticPaymentsAsPaidAPI(providerId, paymentIds);
+      await markAestheticPaymentsAsPaidAPI(providerId, paymentIds, aestheticReceipt);
 
       setAestheticPayments((prevPayments) =>
         prevPayments.map((payment) => {
@@ -412,10 +503,12 @@ export const PaymentsPage = () => {
         })
       );
 
-      setIsAestheticPaymentConfirmDialogOpen(false);
-      setAestheticToPay(null);
+      closeAestheticPaymentDialog();
+      reloadProviderPayments();
     } catch (err: any) {
       feedback.showFeedback('error', 'Error', getUserFriendlyMessage(err, { fallback: 'No fue posible marcar los pagos como pagados.' }));
+    } finally {
+      setIsSubmittingAestheticPayment(false);
     }
   };
 
@@ -431,37 +524,12 @@ export const PaymentsPage = () => {
     return paymentsByAesthetic.get(selectedAesthetic) || [];
   }, [selectedAesthetic, paymentsByAesthetic]);
 
-  const getAestheticBankAccount = (providerName: string) => {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith("aesthetic-profile-")) {
-        try {
-          const profile = JSON.parse(localStorage.getItem(key) || "{}");
-          if (profile?.provider?.name === providerName && profile?.provider?.bankAccount) {
-            return profile.provider.bankAccount;
-          }
-        } catch (error) {
-          console.error("Error reading aesthetic provider profile:", error);
-        }
-      }
-    }
-    return {
-      bankName: "Banco Pichincha",
-      accountNumber: "2100123456789",
-      accountType: "checking",
-      accountHolder: providerName,
-    };
-  };
-
   const selectedAestheticBankAccount = useMemo(() => {
     if (!selectedAesthetic) return null;
-    const paymentWithBank = aestheticPayments.find(
-      (p) => p.providerName === selectedAesthetic && p.doctorBankAccount
+    return (
+      aestheticPayments.find((p) => p.providerName === selectedAesthetic && p.doctorBankAccount)
+        ?.doctorBankAccount ?? null
     );
-    if (paymentWithBank?.doctorBankAccount) {
-      return paymentWithBank.doctorBankAccount;
-    }
-    return getAestheticBankAccount(selectedAesthetic);
   }, [selectedAesthetic, aestheticPayments]);
 
   const filteredAesthetic = useMemo(() => {
@@ -1567,6 +1635,12 @@ export const PaymentsPage = () => {
                       </Grid2>
                     </Paper>
 
+                    {!selectedDoctorBankAccount && (
+                      <Alert severity="warning" sx={{ mb: 3 }}>
+                        Este proveedor no ha registrado una cuenta bancaria. Pídele que la registre en su panel antes de transferirle.
+                      </Alert>
+                    )}
+
                     {selectedDoctorBankAccount && (
                       <Paper elevation={0} sx={{ p: 3, mb: 3, bgcolor: "#fff7ed", border: "2px solid #fbbf24", borderRadius: 2 }}>
                         <Stack direction="row" spacing={1} alignItems="center" mb={2}>
@@ -1638,6 +1712,7 @@ export const PaymentsPage = () => {
                             <TableCell sx={{ fontWeight: 600 }} align="right">Comisión</TableCell>
                             <TableCell sx={{ fontWeight: 600 }} align="right">Neto</TableCell>
                             <TableCell sx={{ fontWeight: 600 }} align="center">Estado</TableCell>
+                            <TableCell sx={{ fontWeight: 600 }} align="center">Comprobante</TableCell>
                           </TableRow>
                         </TableHead>
                         <TableBody>
@@ -1649,6 +1724,13 @@ export const PaymentsPage = () => {
                               <TableCell align="right"><Typography fontWeight={600} color="#10b981">{formatMoney(payment.netAmount)}</Typography></TableCell>
                               <TableCell align="center">
                                 <Chip label={payment.status === "paid" ? "Pagado" : "Pendiente"} color={payment.status === "paid" ? "success" : "warning"} size="small" />
+                              </TableCell>
+                              <TableCell align="center">
+                                {payment.receiptUrl && payment.status === "paid" ? (
+                                  <Button size="small" component="a" href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" sx={{ textTransform: "none" }}>
+                                    Ver comprobante
+                                  </Button>
+                                ) : null}
                               </TableCell>
                             </TableRow>
                           ))}
@@ -1663,13 +1745,13 @@ export const PaymentsPage = () => {
             {/* Dialog de Confirmación de Pago */}
             <Dialog
               open={isPaymentConfirmDialogOpen}
-              onClose={() => { setIsPaymentConfirmDialogOpen(false); setDoctorToPay(null); }}
+              onClose={() => { if (!isSubmittingDoctorPayment) closeDoctorPaymentDialog(); }}
               maxWidth="sm" fullWidth
             >
               <DialogTitle>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="h6" fontWeight={700}>Confirmar Pago al Médico</Typography>
-                  <IconButton onClick={() => { setIsPaymentConfirmDialogOpen(false); setDoctorToPay(null); }}><Close /></IconButton>
+                  <IconButton disabled={isSubmittingDoctorPayment} onClick={closeDoctorPaymentDialog}><Close /></IconButton>
                 </Stack>
               </DialogTitle>
               <DialogContent>
@@ -1677,7 +1759,7 @@ export const PaymentsPage = () => {
                   const paymentWithBank = payments.find(
                     (p) => p.providerName === doctorToPay && p.doctorBankAccount
                   );
-                  const bankAccount = paymentWithBank?.doctorBankAccount || getDoctorBankAccount(doctorToPay);
+                  const bankAccount = paymentWithBank?.doctorBankAccount ?? null;
                   return (
                     <Stack spacing={3}>
                       <Alert severity="info">¿Estás seguro de que deseas marcar todos los pagos pendientes de <strong>{doctorToPay}</strong> como pagados?</Alert>
@@ -1696,6 +1778,11 @@ export const PaymentsPage = () => {
                           </Stack>
                         </Paper>
                       </Box>
+                      {!bankAccount && (
+                        <Alert severity="warning">
+                          Este proveedor no ha registrado una cuenta bancaria. Pídele que la registre en su panel antes de transferirle.
+                        </Alert>
+                      )}
                       {bankAccount && (
                         <Box>
                           <Typography variant="subtitle2" color="text.secondary" gutterBottom>Datos bancarios para transferencia:</Typography>
@@ -1735,14 +1822,29 @@ export const PaymentsPage = () => {
                           </Paper>
                         </Box>
                       )}
+                      <ReceiptPicker
+                        image={doctorReceipt}
+                        error={doctorReceiptError}
+                        disabled={isSubmittingDoctorPayment}
+                        onSelect={handleDoctorReceiptSelect}
+                      />
                       <Alert severity="warning">Esta acción marcará todos los pagos pendientes como "Pagado". Asegúrate de haber realizado el pago externo (transferencia bancaria, etc.) antes de confirmar.</Alert>
                     </Stack>
                   );
                 })()}
               </DialogContent>
               <DialogActions>
-                <Button onClick={() => { setIsPaymentConfirmDialogOpen(false); setDoctorToPay(null); }} sx={{ textTransform: "none" }}>Cancelar</Button>
-                <Button onClick={confirmPayment} variant="contained" color="success" startIcon={<CheckCircle />} sx={{ textTransform: "none" }}>Confirmar Pago Realizado</Button>
+                <Button onClick={closeDoctorPaymentDialog} disabled={isSubmittingDoctorPayment} sx={{ textTransform: "none" }}>Cancelar</Button>
+                <Button
+                  onClick={confirmPayment}
+                  disabled={!doctorReceipt || isSubmittingDoctorPayment}
+                  variant="contained"
+                  color="success"
+                  startIcon={isSubmittingDoctorPayment ? <CircularProgress size={16} color="inherit" /> : <CheckCircle />}
+                  sx={{ textTransform: "none" }}
+                >
+                  {isSubmittingDoctorPayment ? "Subiendo..." : "Confirmar Pago Realizado"}
+                </Button>
               </DialogActions>
             </Dialog>
           </Box>
@@ -1971,6 +2073,12 @@ export const PaymentsPage = () => {
                       </Grid2>
                     </Paper>
 
+                    {!selectedAestheticBankAccount && (
+                      <Alert severity="warning" sx={{ mb: 3 }}>
+                        Este proveedor no ha registrado una cuenta bancaria. Pídele que la registre en su panel antes de transferirle.
+                      </Alert>
+                    )}
+
                     {selectedAestheticBankAccount && (
                       <Paper elevation={0} sx={{ p: 3, mb: 3, bgcolor: "#fff7ed", border: "2px solid #fbbf24", borderRadius: 2 }}>
                         <Stack direction="row" spacing={1} alignItems="center" mb={2}>
@@ -2042,6 +2150,7 @@ export const PaymentsPage = () => {
                             <TableCell sx={{ fontWeight: 600 }} align="right">Comisión</TableCell>
                             <TableCell sx={{ fontWeight: 600 }} align="right">Neto</TableCell>
                             <TableCell sx={{ fontWeight: 600 }} align="center">Estado</TableCell>
+                            <TableCell sx={{ fontWeight: 600 }} align="center">Comprobante</TableCell>
                           </TableRow>
                         </TableHead>
                         <TableBody>
@@ -2053,6 +2162,13 @@ export const PaymentsPage = () => {
                               <TableCell align="right"><Typography fontWeight={600} color="#10b981">{formatMoney(payment.netAmount)}</Typography></TableCell>
                               <TableCell align="center">
                                 <Chip label={payment.status === "paid" ? "Pagado" : "Pendiente"} color={payment.status === "paid" ? "success" : "warning"} size="small" />
+                              </TableCell>
+                              <TableCell align="center">
+                                {payment.receiptUrl && payment.status === "paid" ? (
+                                  <Button size="small" component="a" href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" sx={{ textTransform: "none" }}>
+                                    Ver comprobante
+                                  </Button>
+                                ) : null}
                               </TableCell>
                             </TableRow>
                           ))}
@@ -2067,13 +2183,13 @@ export const PaymentsPage = () => {
             {/* Dialog de Confirmación de Pago */}
             <Dialog
               open={isAestheticPaymentConfirmDialogOpen}
-              onClose={() => { setIsAestheticPaymentConfirmDialogOpen(false); setAestheticToPay(null); }}
+              onClose={() => { if (!isSubmittingAestheticPayment) closeAestheticPaymentDialog(); }}
               maxWidth="sm" fullWidth
             >
               <DialogTitle>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="h6" fontWeight={700}>Confirmar Pago al Centro Estético</Typography>
-                  <IconButton onClick={() => { setIsAestheticPaymentConfirmDialogOpen(false); setAestheticToPay(null); }}><Close /></IconButton>
+                  <IconButton disabled={isSubmittingAestheticPayment} onClick={closeAestheticPaymentDialog}><Close /></IconButton>
                 </Stack>
               </DialogTitle>
               <DialogContent>
@@ -2081,7 +2197,7 @@ export const PaymentsPage = () => {
                   const paymentWithBank = aestheticPayments.find(
                     (p) => p.providerName === aestheticToPay && p.doctorBankAccount
                   );
-                  const bankAccount = paymentWithBank?.doctorBankAccount || getAestheticBankAccount(aestheticToPay);
+                  const bankAccount = paymentWithBank?.doctorBankAccount ?? null;
                   return (
                     <Stack spacing={3}>
                       <Alert severity="info">¿Estás seguro de que deseas marcar todos los pagos pendientes de <strong>{aestheticToPay}</strong> como pagados?</Alert>
@@ -2100,6 +2216,11 @@ export const PaymentsPage = () => {
                           </Stack>
                         </Paper>
                       </Box>
+                      {!bankAccount && (
+                        <Alert severity="warning">
+                          Este proveedor no ha registrado una cuenta bancaria. Pídele que la registre en su panel antes de transferirle.
+                        </Alert>
+                      )}
                       {bankAccount && (
                         <Box>
                           <Typography variant="subtitle2" color="text.secondary" gutterBottom>Datos bancarios para transferencia:</Typography>
@@ -2139,14 +2260,29 @@ export const PaymentsPage = () => {
                           </Paper>
                         </Box>
                       )}
+                      <ReceiptPicker
+                        image={aestheticReceipt}
+                        error={aestheticReceiptError}
+                        disabled={isSubmittingAestheticPayment}
+                        onSelect={handleAestheticReceiptSelect}
+                      />
                       <Alert severity="warning">Esta acción marcará todos los pagos pendientes como "Pagado". Asegúrate de haber realizado el pago externo (transferencia bancaria, etc.) antes de confirmar.</Alert>
                     </Stack>
                   );
                 })()}
               </DialogContent>
               <DialogActions>
-                <Button onClick={() => { setIsAestheticPaymentConfirmDialogOpen(false); setAestheticToPay(null); }} sx={{ textTransform: "none" }}>Cancelar</Button>
-                <Button onClick={confirmAestheticPayment} variant="contained" color="success" startIcon={<CheckCircle />} sx={{ textTransform: "none" }}>Confirmar Pago Realizado</Button>
+                <Button onClick={closeAestheticPaymentDialog} disabled={isSubmittingAestheticPayment} sx={{ textTransform: "none" }}>Cancelar</Button>
+                <Button
+                  onClick={confirmAestheticPayment}
+                  disabled={!aestheticReceipt || isSubmittingAestheticPayment}
+                  variant="contained"
+                  color="success"
+                  startIcon={isSubmittingAestheticPayment ? <CircularProgress size={16} color="inherit" /> : <CheckCircle />}
+                  sx={{ textTransform: "none" }}
+                >
+                  {isSubmittingAestheticPayment ? "Subiendo..." : "Confirmar Pago Realizado"}
+                </Button>
               </DialogActions>
             </Dialog>
           </Box>
