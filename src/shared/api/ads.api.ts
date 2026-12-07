@@ -9,7 +9,7 @@ export interface CreateAdParams {
   buttonText: string;
   imageUrl?: string;
   startDate: string;
-  endDate?: string;
+  endDate: string;
 }
 
 interface CreateAdPayload {
@@ -39,7 +39,7 @@ export const createAdAPI = async (params: CreateAdParams): Promise<void> => {
     button_text: params.buttonText,
     image_url: params.imageUrl || null,
     start_date: params.startDate,
-    end_date: params.endDate || undefined,
+    end_date: params.endDate,
   };
 
   // POST: Crear el recurso

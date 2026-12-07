@@ -60,7 +60,7 @@ export const AmbulanceAdsPage = () => {
     buttonText: string;
     imageUrl?: string;
     startDate: string;
-    endDate?: string;
+    endDate: string;
   }) => {
     setIsCreating(true);
     try {

@@ -26,7 +26,7 @@ interface Props {
     buttonText: string;
     imageUrl?: string;
     startDate: string;
-    endDate?: string;
+    endDate: string;
   }) => Promise<void>;
 }
 
@@ -46,7 +46,7 @@ const validationSchema = Yup.object({
     .min(2, "El texto del botón debe tener al menos 2 caracteres")
     .required("El texto del botón es requerido"),
   startDate: Yup.string().required("La fecha de inicio es requerida"),
-  endDate: Yup.string().test(
+  endDate: Yup.string().required("La fecha de fin es requerida").test(
     "endDate-after-startDate",
     "La fecha de fin debe ser posterior a la fecha de inicio",
     function (value) {
@@ -97,7 +97,7 @@ export const CreateAdModal = ({ open, onClose, onCreateAd }: Props) => {
           buttonText: values.buttonText,
           imageUrl,
           startDate: values.startDate,
-          endDate: values.endDate || undefined,
+          endDate: values.endDate,
         });
 
         formik.resetForm();
@@ -341,14 +341,16 @@ export const CreateAdModal = ({ open, onClose, onCreateAd }: Props) => {
             <TextField
               fullWidth
               type="date"
-              label="Fecha de fin (opcional)"
+              label="Fecha de fin"
               name="endDate"
               value={formik.values.endDate}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.endDate && Boolean(formik.errors.endDate)}
               helperText={formik.touched.endDate && formik.errors.endDate}
+              required
               InputLabelProps={{ shrink: true }}
+              inputProps={{ min: formik.values.startDate || undefined }}
             />
           </Box>
         </DialogContent>
