@@ -55,6 +55,8 @@ export interface AdminDoctorPayment {
   source: 'admin' | 'clinic';
   providerId: string;
   providerName: string;
+  receiptUrl?: string | null;
+  payoutDate?: string | null;
   doctorBankAccount?: {
     bankName: string;
     accountNumber: string;
@@ -84,6 +86,8 @@ export interface AdminAestheticPayment {
   source: 'admin' | 'clinic';
   providerId: string;
   providerName: string;
+  receiptUrl?: string | null;
+  payoutDate?: string | null;
   doctorBankAccount?: {
     bankName: string;
     accountNumber: string;
@@ -128,11 +132,12 @@ export const getAdminDoctorPaymentsAPI = async (
  */
 export const markDoctorPaymentsAsPaidAPI = async (
   doctorId: string,
-  paymentIds: string[]
+  paymentIds: string[],
+  receiptImage: string
 ): Promise<void> => {
   await httpClient.post<{ success: boolean }>(
     `/admin/payments/doctors/${doctorId}/mark-paid`,
-    { paymentIds }
+    { paymentIds, receiptImage }
   );
 };
 
@@ -156,11 +161,12 @@ export const getAdminAestheticPaymentsAPI = async (
  */
 export const markAestheticPaymentsAsPaidAPI = async (
   providerId: string,
-  paymentIds: string[]
+  paymentIds: string[],
+  receiptImage: string
 ): Promise<void> => {
   await httpClient.post<{ success: boolean }>(
     `/admin/payments/aesthetic/${providerId}/mark-paid`,
-    { paymentIds }
+    { paymentIds, receiptImage }
   );
 };
 

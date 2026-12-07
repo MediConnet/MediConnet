@@ -166,6 +166,32 @@ export const PaymentsSection = () => {
         />
       ),
     },
+    {
+      field: "payoutDate",
+      headerName: "Fecha de pago",
+      width: 130,
+      valueGetter: (_value, row) => (row.payoutDate ? new Date(row.payoutDate).toLocaleDateString("es-ES") : "-"),
+    },
+    {
+      field: "receiptUrl",
+      headerName: "Comprobante",
+      width: 150,
+      align: "center",
+      sortable: false,
+      renderCell: (params) =>
+        params.row.status === "paid" && params.row.receiptUrl ? (
+          <Button
+            size="small"
+            component="a"
+            href={params.row.receiptUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            sx={{ textTransform: "none" }}
+          >
+            Ver comprobante
+          </Button>
+        ) : null,
+    },
   ];
 
   return (
