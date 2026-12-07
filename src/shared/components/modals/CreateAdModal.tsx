@@ -27,7 +27,7 @@ interface AdFormData {
   buttonText: string;
   imageUrl?: string;
   startDate: string;
-  endDate?: string;
+  endDate: string;
 }
 
 interface Props {
@@ -71,7 +71,7 @@ const validationSchema = Yup.object({
       },
     ),
   endDate: Yup.string()
-    .nullable()
+    .required("La fecha de fin es requerida")
     .test(
       "endDate-after-startDate",
       "La fecha de fin debe ser posterior a la fecha de inicio",
@@ -130,9 +130,7 @@ export const CreateAdModal = ({
         };
 
         const finalStartDate = combineDateWithCurrentTime(values.startDate);
-        const finalEndDate = values.endDate
-          ? combineDateWithCurrentTime(values.endDate)
-          : undefined;
+        const finalEndDate = combineDateWithCurrentTime(values.endDate);
 
         await onCreateAd({
           label: values.label,
@@ -473,14 +471,18 @@ export const CreateAdModal = ({
             <TextField
               fullWidth
               type="date"
-              label="Fecha de fin (opcional)"
+              label="Fecha de fin"
               name="endDate"
               value={formik.values.endDate}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               error={formik.touched.endDate && Boolean(formik.errors.endDate)}
               helperText={formik.touched.endDate && formik.errors.endDate}
-              slotProps={{ inputLabel: { shrink: true } }}
+              required
+              slotProps={{
+                inputLabel: { shrink: true },
+                htmlInput: { min: formik.values.startDate || undefined },
+              }}
             />
           </Box>
           </fieldset>

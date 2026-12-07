@@ -1,0 +1,19 @@
+# DocaLink — https://www.docalink.com
+# Las zonas privadas se excluyen para que Google no gaste rastreo en
+# pantallas que exigen sesion y que para el siempre devuelven lo mismo.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /doctor
+Disallow: /laboratory
+Disallow: /aesthetic
+Disallow: /clinic
+Disallow: /provider
+Disallow: /supply/
+Disallow: /login
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /invite/
+
+Sitemap: https://www.docalink.com/sitemap.xml

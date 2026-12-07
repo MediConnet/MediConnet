@@ -89,7 +89,7 @@ export const ProviderAdsPage = () => {
     buttonText: string;
     imageUrl?: string;
     startDate: string;
-    endDate?: string;
+    endDate: string;
   }) => {
     setIsCreating(true);
     try {
@@ -129,7 +129,7 @@ export const ProviderAdsPage = () => {
     buttonText: string;
     imageUrl?: string;
     startDate: string;
-    endDate?: string;
+    endDate: string;
   }) => {
     if (!adToEdit) return;
     setIsCreating(true);

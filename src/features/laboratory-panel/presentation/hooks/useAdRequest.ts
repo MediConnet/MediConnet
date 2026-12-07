@@ -54,7 +54,7 @@ export const useAdRequest = () => {
     buttonText: string;
     imageUrl?: string;
     startDate: string;
-    endDate?: string;
+    endDate: string;
   }) => {
     if (!user) return null;
 
@@ -81,7 +81,7 @@ export const useAdRequest = () => {
     buttonText: string;
     imageUrl?: string;
     startDate: string;
-    endDate?: string;
+    endDate: string;
   }) => {
     if (!user) throw new Error("Usuario no autenticado");
 

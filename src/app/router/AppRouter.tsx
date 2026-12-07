@@ -7,6 +7,7 @@ import {
   Routes,
 } from "react-router-dom";
 import { useAuthStore } from "../../app/store/auth.store";
+import { SeoPorRuta } from "../../shared/hooks/useSeoPorRuta";
 import { logger } from "../../shared/lib/logger";
 
 // Guards / Rutas Protegidas
@@ -101,6 +102,7 @@ export const AppRouter = () => {
 
   return (
     <BrowserRouter>
+      <SeoPorRuta />
       <Routes>
         {/* --- Rutas públicas (Auth) --- */}
         <Route element={<AuthLayout />}>
