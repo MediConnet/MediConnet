@@ -82,5 +82,5 @@ export const COOKIES_SECTIONS = [
 export const LEGAL_INFO = {
   title: "INFORMACIÓN LEGAL",
   content:
-    "Titular: DocaLink S.A.\nCorreo electrónico: docalink1@gmail.com\nDomicilio: Santo Domingo, Ecuador",
+    "Titular: DocaLink S.A.\nCorreo electrónico: contacto@docalink.com\nDomicilio: Santo Domingo, Ecuador",
 };
