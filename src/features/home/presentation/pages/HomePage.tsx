@@ -951,7 +951,7 @@ export const HomePage = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'rgba(255, 255, 255, 0.7)' }}>
                   <Email sx={{ fontSize: 18 }} />
                   <Link
-                    href="mailto:docalink1@gmail.com"
+                    href="mailto:contacto@docalink.com"
                     sx={{
                       color: 'rgba(255, 255, 255, 0.7)',
                       fontSize: '0.875rem',
@@ -959,7 +959,7 @@ export const HomePage = () => {
                       '&:hover': { color: 'white' },
                     }}
                   >
-                    docalink1@gmail.com
+                    contacto@docalink.com
                   </Link>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'rgba(255, 255, 255, 0.7)' }}>
