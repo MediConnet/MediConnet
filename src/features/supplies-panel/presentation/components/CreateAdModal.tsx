@@ -33,6 +33,7 @@ interface Props {
 const validationSchema = Yup.object({
   label: Yup.string()
     .min(2, "El label debe tener al menos 2 caracteres")
+    .max(30, "Máximo 30 caracteres")
     .required("El label es requerido"),
   discount: Yup.number()
     .typeError("El descuento debe ser un numero")
@@ -41,9 +42,11 @@ const validationSchema = Yup.object({
     .required("El descuento es requerido"),
   description: Yup.string()
     .min(10, "La descripción debe tener al menos 10 caracteres")
+    .max(200, "La descripción es muy larga (máximo 200 caracteres)")
     .required("La descripción es requerida"),
   buttonText: Yup.string()
     .min(2, "El texto del botón debe tener al menos 2 caracteres")
+    .max(30, "Máximo 30 caracteres")
     .required("El texto del botón es requerido"),
   startDate: Yup.string().required("La fecha de inicio es requerida"),
   endDate: Yup.string().required("La fecha de fin es requerida").test(
@@ -183,7 +186,8 @@ export const CreateAdModal = ({ open, onClose, onCreateAd }: Props) => {
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={formik.touched.label && Boolean(formik.errors.label)}
-            helperText={formik.touched.label && formik.errors.label || "Texto que aparece en la etiqueta superior del banner"}
+            helperText={formik.touched.label && formik.errors.label || `${formik.values.label.length}/30 caracteres`}
+            inputProps={{ maxLength: 30 }}
             required
             sx={{ mb: 3 }}
           />
@@ -220,7 +224,8 @@ export const CreateAdModal = ({ open, onClose, onCreateAd }: Props) => {
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={formik.touched.description && Boolean(formik.errors.description)}
-            helperText={formik.touched.description && formik.errors.description}
+            helperText={formik.touched.description && formik.errors.description || `${formik.values.description.length}/200 caracteres`}
+            inputProps={{ maxLength: 200 }}
             required
             sx={{ mb: 3 }}
           />
@@ -235,7 +240,8 @@ export const CreateAdModal = ({ open, onClose, onCreateAd }: Props) => {
             onChange={formik.handleChange}
             onBlur={formik.handleBlur}
             error={formik.touched.buttonText && Boolean(formik.errors.buttonText)}
-            helperText={formik.touched.buttonText && formik.errors.buttonText || "Texto que aparece en el botón de acción"}
+            helperText={formik.touched.buttonText && formik.errors.buttonText || `${formik.values.buttonText.length}/30 caracteres`}
+            inputProps={{ maxLength: 30 }}
             required
             sx={{ mb: 3 }}
           />

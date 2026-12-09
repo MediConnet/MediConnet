@@ -43,6 +43,7 @@ interface Props {
 const validationSchema = Yup.object({
   label: Yup.string()
     .min(2, "El label debe tener al menos 2 caracteres")
+    .max(30, "Máximo 30 caracteres")
     .required("El label es requerido"),
   discount: Yup.number()
     .typeError("El descuento debe ser un número")
@@ -55,6 +56,7 @@ const validationSchema = Yup.object({
     .required("La descripción es requerida"),
   buttonText: Yup.string()
     .min(2, "El texto del botón debe tener al menos 2 caracteres")
+    .max(30, "Máximo 30 caracteres")
     .required("El texto del botón es requerido"),
   startDate: Yup.string()
     .required("La fecha de inicio es requerida")
@@ -249,8 +251,9 @@ export const CreateAdModal = ({
             error={formik.touched.label && Boolean(formik.errors.label)}
             helperText={
               (formik.touched.label && formik.errors.label) ||
-              "Texto que aparece en la etiqueta superior del banner"
+              `${formik.values.label.length}/30 caracteres`
             }
+            inputProps={{ maxLength: 30 }}
             required
             sx={{ mb: 3 }}
           />
@@ -312,8 +315,9 @@ export const CreateAdModal = ({
             }
             helperText={
               (formik.touched.buttonText && formik.errors.buttonText) ||
-              "Texto que aparece en el botón de acción"
+              `${formik.values.buttonText.length}/30 caracteres`
             }
+            inputProps={{ maxLength: 30 }}
             required
             sx={{ mb: 3 }}
           />
