@@ -16,6 +16,7 @@ export interface SupplyStoreProduct {
 
 export interface SupplyStore {
   id: string;
+  branchId?: string;
   name: string;
   address: string;
   phone: string;

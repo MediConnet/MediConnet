@@ -47,7 +47,10 @@ export const SuppliesScheduleSection = ({
     { day: "sunday", enabled: false, startTime: "08:00", endTime: "18:00" },
   ];
 
-  const schedule = data.supply.workSchedule || defaultSchedule;
+  const schedule =
+    data.supply.workSchedule && data.supply.workSchedule.length > 0
+      ? data.supply.workSchedule
+      : defaultSchedule;
 
   return (
     <Box>

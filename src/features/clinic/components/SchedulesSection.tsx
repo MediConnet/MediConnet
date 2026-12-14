@@ -16,6 +16,8 @@ import { useClinicProfile } from "../hooks/useClinicProfile";
 import { updateClinicScheduleAPI } from "../api/clinic.api";
 import { LoadingSpinner } from "../../../shared/components/LoadingSpinner";
 import { useFeedbackStore } from "../../../app/store/feedback.store";
+import { useQueryClient } from "@tanstack/react-query";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
 
 interface SchedulesSectionProps {
   clinicId: string;
@@ -34,6 +36,7 @@ const daysOfWeek = [
 export const SchedulesSection = ({ clinicId }: SchedulesSectionProps) => {
   const { profile, loading: profileLoading } = useClinicProfile();
   const feedback = useFeedbackStore();
+  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -128,9 +131,11 @@ export const SchedulesSection = ({ clinicId }: SchedulesSectionProps) => {
 
       setSchedule(updatedSchedule);
       setIsEditing(false);
+      queryClient.invalidateQueries({ queryKey: ['clinics'] });
       feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    } catch (e) {
+      logApiError("clinic-schedule", e);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(e, { allowBackendMessage: true }));
     } finally {
       setSaving(false);
     }

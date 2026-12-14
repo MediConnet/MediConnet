@@ -1,4 +1,4 @@
-import { Visibility, Star, TrendingUp } from "@mui/icons-material";
+import { Visibility, Star, TrendingUp, TouchApp } from "@mui/icons-material";
 import type { LaboratoryDashboard } from "../../domain/LaboratoryDashboard.entity";
 
 interface StatsCardsProps {
@@ -7,11 +7,12 @@ interface StatsCardsProps {
 
 export const StatsCards = ({ data }: StatsCardsProps) => {
   const visits = data?.visits || 0;
+  const contacts = data?.contacts || 0;
   const reviews = data?.reviews || 0;
   const rating = data?.rating || 0;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
       {/* Visitas al perfil */}
       <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
         <div className="flex items-center justify-between mb-4">
@@ -21,6 +22,17 @@ export const StatsCards = ({ data }: StatsCardsProps) => {
         </div>
         <p className="text-sm text-gray-600 mb-1">Visitas al perfil</p>
         <p className="text-3xl font-bold text-gray-800">{visits}</p>
+      </div>
+
+      {/* Contactos */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="flex items-center justify-between mb-4">
+          <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+            <TouchApp className="text-blue-500" />
+          </div>
+        </div>
+        <p className="text-sm text-gray-600 mb-1">Contactos</p>
+        <p className="text-3xl font-bold text-gray-800">{contacts}</p>
       </div>
 
       {/* Reseñas */}

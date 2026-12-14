@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { SupplyDashboard } from "../../domain/SupplyDashboard.entity";
 import { EditContactLocationModal } from "./EditContactLocationModal";
 
+import { toWhatsAppNumber } from "../../../../shared/utils/whatsapp";
 interface SuppliesContactLocationSectionProps {
   data: SupplyDashboard;
   onUpdate: (updatedData: SupplyDashboard) => void;
@@ -23,7 +24,8 @@ export const SuppliesContactLocationSection = ({
   const [isEditOpen, setIsEditOpen] = useState(false);
 
   const handleWhatsAppClick = () => {
-    const phoneNumber = data.supply.whatsapp.replace(/\s+/g, "").replace("+", "");
+    const phoneNumber = toWhatsAppNumber(data.supply.whatsapp);
+    if (!phoneNumber) return;
     window.open(`https://wa.me/${phoneNumber}`, "_blank");
   };
 

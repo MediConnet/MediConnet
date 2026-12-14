@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupplyDashboard } from "../../domain/SupplyDashboard.entity";
 import { getSupplyDashboardUseCase } from "../../application/get-supply-dashboard.usecase";
 import { useAuthStore } from "../../../../app/store/auth.store";
@@ -9,6 +9,7 @@ import { useAuthStore } from "../../../../app/store/auth.store";
  */
 export const useSupplyDashboard = () => {
   const { user } = useAuthStore();
+  const queryClient = useQueryClient();
 
   const {
     data,
@@ -22,6 +23,14 @@ export const useSupplyDashboard = () => {
     staleTime: 1 * 60 * 1000, // 1 minuto
   });
 
-  return { data: data || null, loading, error, refetch, setData: () => {} };
+  return {
+    data: data || null,
+    loading,
+    error,
+    refetch,
+    setData: (updated: SupplyDashboard) => {
+      queryClient.setQueryData(['supplies', 'dashboard', user?.id], updated);
+    },
+  };
 };
 

@@ -69,18 +69,6 @@ export const AMBULANCE_STATUS = {
   CANCELLED: 'cancelled',
 } as const;
 
-// ── Supply order statuses ──
-export const SUPPLY_ORDER_STATUSES = ["pending", "confirmed", "preparing", "shipped", "delivered", "cancelled"] as const;
-export type SupplyOrderStatus = (typeof SUPPLY_ORDER_STATUSES)[number];
-export const SUPPLY_ORDER_STATUS_LABELS: Record<SupplyOrderStatus, string> = {
-  pending: "Pendiente",
-  confirmed: "Confirmado",
-  preparing: "En Proceso",
-  shipped: "Enviado",
-  delivered: "Entregado",
-  cancelled: "Cancelado",
-};
-
 // ── Reception statuses ──
 export const RECEPTION_STATUSES = ["arrived", "not_arrived", "attended"] as const;
 export type ReceptionStatus = (typeof RECEPTION_STATUSES)[number];

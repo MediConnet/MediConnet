@@ -7,8 +7,10 @@ import {
   updateAppointmentStatusAPI,
 } from "../api/appointments.api";
 import { useFeedbackStore } from "../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
 import { AppointmentDetailModal } from "./modals/AppointmentDetailModal";
 import { CreateDiagnosisModal } from "./modals/CreateDiagnosisModal";
+import { toLocalYmd } from "../../../shared/utils/local-date";
 
 type ViewType = "month" | "week" | "day" | "list";
 
@@ -17,7 +19,7 @@ export const AppointmentsSection = () => {
 
   // --- ESTADOS ---
   const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split("T")[0],
+    toLocalYmd(new Date()),
   );
 
   // Navegación de calendario
@@ -87,8 +89,8 @@ export const AppointmentsSection = () => {
         feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
       }
     } catch (error) {
-      console.error("Error actualizando estado:", error);
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError('doctor-appointments', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     } finally {
       setUpdatingStatus(false);
     }
@@ -146,13 +148,13 @@ export const AppointmentsSection = () => {
     const newDay = new Date(currentDay);
     newDay.setDate(newDay.getDate() - 1);
     setCurrentDay(newDay);
-    setSelectedDate(newDay.toISOString().split("T")[0]);
+    setSelectedDate(toLocalYmd(newDay));
   };
   const nextDay = () => {
     const newDay = new Date(currentDay);
     newDay.setDate(newDay.getDate() + 1);
     setCurrentDay(newDay);
-    setSelectedDate(newDay.toISOString().split("T")[0]);
+    setSelectedDate(toLocalYmd(newDay));
   };
 
   const goToToday = () => {
@@ -160,7 +162,7 @@ export const AppointmentsSection = () => {
     setCurrentMonth(today);
     setCurrentWeek(today);
     setCurrentDay(today);
-    setSelectedDate(today.toISOString().split("T")[0]);
+    setSelectedDate(toLocalYmd(today));
   };
 
   // Formatos
@@ -313,7 +315,7 @@ export const AppointmentsSection = () => {
     }
 
     const timeSlots = Array.from({ length: 12 }, (_, i) => i + 7); // 7:00 - 18:00
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = toLocalYmd(new Date());
 
     return (
       <div className="h-[calc(100vh-300px)] min-h-[600px] bg-white rounded-lg border border-gray-200 overflow-hidden flex flex-col">
@@ -322,7 +324,7 @@ export const AppointmentsSection = () => {
           <div className="border-r border-gray-200 p-2"></div>{" "}
           {/* Esquina vacía */}
           {weekDays.map((day, i) => {
-            const isToday = day.toISOString().split("T")[0] === todayStr;
+            const isToday = toLocalYmd(day) === todayStr;
             return (
               <div
                 key={i}
@@ -357,7 +359,7 @@ export const AppointmentsSection = () => {
 
             {/* Columnas Días */}
             {weekDays.map((day, i) => {
-              const dateStr = day.toISOString().split("T")[0];
+              const dateStr = toLocalYmd(day);
               const dayAppts = getAppointmentsForDay(dateStr);
 
               return (
@@ -578,7 +580,7 @@ export const AppointmentsSection = () => {
       start.setDate(start.getDate() + diff);
       const end = new Date(start);
       end.setDate(end.getDate() + 6);
-      return `${formatDateShort(start.toISOString().split("T")[0])} - ${formatDateShort(end.toISOString().split("T")[0])}`;
+      return `${formatDateShort(toLocalYmd(start))} - ${formatDateShort(toLocalYmd(end))}`;
     }
     return "Lista";
   };

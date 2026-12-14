@@ -52,7 +52,7 @@ export const StatsCards = ({ data }: StatsCardsProps) => {
           </div>
         </div>
         <p className="text-sm text-gray-600 mb-1">Rating</p>
-        <p className="text-3xl font-bold text-gray-800">{data.rating}</p>
+        <p className="text-3xl font-bold text-gray-800">{Number(data.rating).toFixed(1)}</p>
       </div>
     </div>
   );

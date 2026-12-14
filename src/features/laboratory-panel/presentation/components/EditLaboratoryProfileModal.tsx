@@ -19,6 +19,14 @@ import { useRef, useState, useEffect } from "react";
 import type { LaboratoryDashboard } from "../../domain/LaboratoryDashboard.entity";
 import { updateLaboratoryProfileAPI } from "../../infrastructure/laboratories.repository";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
+import {
+  compressImageToDataUrl,
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+  isRemoteImageUrl,
+  MAX_ORIGINAL_IMAGE_BYTES,
+} from "../../../../shared/utils/image-compress";
 
 interface EditLaboratoryProfileModalProps {
   open: boolean;
@@ -73,14 +81,14 @@ export const EditLaboratoryProfileModal = ({
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) return;
-    if (file.size > 5 * 1024 * 1024) return;
+    if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+      feedback.showFeedback('error', 'Error', 'La imagen es demasiado grande.');
+      return;
+    }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      setLogoPreview(base64);
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, 800)
+      .then((dataUrl) => setLogoPreview(dataUrl))
+      .catch(() => feedback.showFeedback('error', 'Error', 'No se pudo procesar la imagen.'));
   };
 
   const handlePickBanner = () => bannerInputRef.current?.click();
@@ -89,14 +97,14 @@ export const EditLaboratoryProfileModal = ({
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) return;
-    if (file.size > 5 * 1024 * 1024) return;
+    if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+      feedback.showFeedback('error', 'Error', 'La imagen es demasiado grande.');
+      return;
+    }
 
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      setBannerPreview(base64);
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, 1600)
+      .then((dataUrl) => setBannerPreview(dataUrl))
+      .catch(() => feedback.showFeedback('error', 'Error', 'No se pudo procesar la imagen.'));
   };
 
   const handlePickGallery = () => galleryInputRef.current?.click();
@@ -106,19 +114,21 @@ export const EditLaboratoryProfileModal = ({
     if (files && files.length > 0) {
       Array.from(files).forEach((file) => {
         if (!file.type.startsWith("image/")) return;
-        if (file.size > 5 * 1024 * 1024) return;
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result as string;
-          setPreviewImages((prev) => {
-            if (prev.length >= 6) {
-              alert("Puedes subir un máximo de 6 imágenes de vista previa");
-              return prev;
-            }
-            return [...prev, base64];
-          });
-        };
-        reader.readAsDataURL(file);
+        if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+          feedback.showFeedback('error', 'Error', `La imagen ${file.name} es demasiado grande.`);
+          return;
+        }
+        compressImageToDataUrl(file, 1600)
+          .then((dataUrl) => {
+            setPreviewImages((prev) => {
+              if (prev.length >= 6) {
+                feedback.showFeedback('error', 'Error', 'Puedes subir un máximo de 6 imágenes de vista previa.');
+                return prev;
+              }
+              return [...prev, dataUrl];
+            });
+          })
+          .catch(() => feedback.showFeedback('error', 'Error', 'No se pudo procesar la imagen.'));
       });
     }
   };
@@ -134,8 +144,8 @@ export const EditLaboratoryProfileModal = ({
         full_name: formData.name,
         description: formData.description,
         is_published: formData.isPublished,
-        logo_url: logoPreview,
-        imageUrl: bannerPreview,
+        ...(logoPreview && !isRemoteImageUrl(logoPreview) ? { profile_picture_url: logoPreview } : {}),
+        ...(bannerPreview && !isRemoteImageUrl(bannerPreview) ? { imageUrl: bannerPreview } : {}),
         preview_images: previewImages,
       });
 
@@ -149,7 +159,7 @@ export const EditLaboratoryProfileModal = ({
           description: formData.description,
           is_published: formData.isPublished,
           isActive: formData.isPublished,
-          logoUrl: response.logo_url ?? logoPreview,
+          logoUrl: response.profile_picture_url ?? response.logo_url ?? logoPreview,
           imageUrl: response.imageUrl ?? bannerPreview,
           previewImages: response.preview_images ?? previewImages,
         },
@@ -157,8 +167,11 @@ export const EditLaboratoryProfileModal = ({
       onSave(updatedData);
       onClose();
     } catch (e) {
-      console.error("Error guardando perfil de laboratorio:", e);
-      feedback.showFeedback('error', 'Error', 'No se pudo guardar la información del laboratorio.');
+      logApiError("laboratory-profile", e);
+      const message = isPayloadTooLargeError(e)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(e, { allowBackendMessage: true });
+      feedback.showFeedback('error', 'Error', message);
     } finally {
       setSaving(false);
     }

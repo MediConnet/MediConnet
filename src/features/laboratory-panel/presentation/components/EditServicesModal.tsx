@@ -23,6 +23,7 @@ import {
 } from "../../infrastructure/laboratories.repository";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
 
 interface EditServicesModalProps {
   open: boolean;
@@ -133,8 +134,8 @@ export const EditServicesModal = ({
       onSave(saved);
       onClose();
     } catch (e) {
-      console.error("Error guardando exámenes:", e);
-      feedback.showFeedback('error', 'Error', 'No se pudieron guardar los exámenes.');
+      logApiError("laboratory-exams", e);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(e, { allowBackendMessage: true }));
     } finally {
       setSaving(false);
     }

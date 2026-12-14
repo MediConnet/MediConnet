@@ -55,5 +55,7 @@ export interface ClinicDashboard {
   todayAppointments: number;
   pendingAppointments: number;
   completedAppointments: number;
+  profileViews?: number;
+  contactClicks?: number;
   clinic: ClinicProfile;
 }

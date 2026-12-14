@@ -11,8 +11,8 @@ import { useState } from "react";
 import type { PharmacyProfile } from "../../domain/pharmacy-profile.entity";
 import { EditContactLocationModal } from "./EditContactLocationModal";
 import { useUpdatePharmacyProfile } from "../hooks/usePharmacyProfile";
-import { useFeedbackStore } from "../../../../app/store/feedback.store";
 
+import { toWhatsAppNumber } from "../../../../shared/utils/whatsapp";
 interface ContactLocationSectionProps {
   profile: PharmacyProfile;
   onUpdate: (updatedProfile: PharmacyProfile) => void;
@@ -23,22 +23,20 @@ export const ContactLocationSection = ({
   onUpdate,
 }: ContactLocationSectionProps) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const feedback = useFeedbackStore();
-  const { mutateAsync: updateProfile, isPending } = useUpdatePharmacyProfile();
+  const { mutate: updateProfile, isPending } = useUpdatePharmacyProfile();
 
-  const handleSave = async (updatedFields: Partial<PharmacyProfile>) => {
-    try {
-      const updated = await updateProfile({ ...profile, ...updatedFields });
-      onUpdate(updated);
-      setIsEditOpen(false);
-      feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
-    }
+  const handleSave = (updatedFields: Partial<PharmacyProfile>) => {
+    updateProfile(updatedFields, {
+      onSuccess: (updated) => {
+        onUpdate(updated);
+        setIsEditOpen(false);
+      },
+    });
   };
 
   const handleWhatsAppClick = () => {
-    const phoneNumber = profile.whatsapp.replace(/\s+/g, "").replace("+", "");
+    const phoneNumber = toWhatsAppNumber(profile.whatsapp);
+    if (!phoneNumber) return;
     window.open(`https://wa.me/${phoneNumber}`, "_blank");
   };
 

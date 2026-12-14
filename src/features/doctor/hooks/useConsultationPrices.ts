@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useFeedbackStore } from "../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
 import {
   getConsultationPricesAPI,
   createConsultationPriceAPI,
@@ -26,7 +27,7 @@ export const useConsultationPrices = () => {
       setConsultationPrices(result.data);
       setTotal(result.pagination.total);
     } catch (err: any) {
-      setError(err?.message || "Error al cargar precios de consulta");
+      setError(getUserFriendlyMessage(err, { fallback: "Error al cargar precios de consulta", allowBackendMessage: true }));
     } finally {
       setLoading(false);
     }
@@ -42,8 +43,9 @@ export const useConsultationPrices = () => {
       feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
       loadData();
     },
-    onError: () => {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    onError: (error) => {
+      logApiError('doctor-consultation-prices', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     },
   });
 
@@ -54,8 +56,9 @@ export const useConsultationPrices = () => {
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
       loadData();
     },
-    onError: () => {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    onError: (error) => {
+      logApiError('doctor-consultation-prices', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     },
   });
 
@@ -65,8 +68,9 @@ export const useConsultationPrices = () => {
       feedback.showFeedback('success', 'Registro eliminado', 'La acción se completó correctamente.');
       loadData();
     },
-    onError: () => {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    onError: (error) => {
+      logApiError('doctor-consultation-prices', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     },
   });
 

@@ -4,6 +4,8 @@ import { useFeedbackStore } from '../../../app/store/feedback.store';
 import { getClinicProfileUseCase } from '../services/get-clinic-profile.usecase';
 import { updateClinicProfileUseCase } from '../services/update-clinic-profile.usecase';
 import type { ClinicProfile } from '../types/clinic.entity';
+import { getUserFriendlyMessage, logApiError } from '../../../shared/lib/api-error';
+import { IMAGES_TOO_HEAVY_MESSAGE, isPayloadTooLargeError } from '../../../shared/utils/image-compress';
 
 export const useClinicProfile = () => {
   const { user } = useAuthStore();
@@ -36,8 +38,12 @@ export const useUpdateClinicProfile = () => {
       queryClient.setQueryData(['clinics', 'profile', user?.id], data);
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
     },
-    onError: () => {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    onError: (e) => {
+      logApiError('clinic-profile', e);
+      const message = isPayloadTooLargeError(e)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(e, { allowBackendMessage: true });
+      feedback.showFeedback('error', 'Error', message);
     },
   });
 };

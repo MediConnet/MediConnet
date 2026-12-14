@@ -1,5 +1,5 @@
 import { httpClient, extractData } from '../../../shared/lib/http';
-import type { PaginatedResponse } from '../../../shared/types/pagination';
+import type { PaginationMeta } from '../../../shared/types/pagination';
 import type { LaboratoryDashboard } from "../domain/LaboratoryDashboard.entity";
 import type { LaboratoryReview } from "../domain/LaboratoryReview.entity";
 
@@ -14,6 +14,13 @@ export const getLaboratoryDashboardAPI = async (userId: string): Promise<Laborat
   return extractData(response);
 };
 
+export interface LaboratoryReviewsResponse {
+  reviews: LaboratoryReview[];
+  averageRating: number;
+  totalReviews: number;
+  pagination: PaginationMeta;
+}
+
 /**
  * API: Obtener reseñas del panel de laboratorio (proveedor autenticado)
  * Endpoint: GET /api/laboratories/reviews
@@ -21,12 +28,25 @@ export const getLaboratoryDashboardAPI = async (userId: string): Promise<Laborat
  */
 export const getLaboratoryPanelReviewsAPI = async (
   params?: { page?: number; limit?: number }
-): Promise<PaginatedResponse<LaboratoryReview>> => {
+): Promise<LaboratoryReviewsResponse> => {
   const response = await httpClient.get<{
     success: boolean;
-    data: PaginatedResponse<LaboratoryReview>;
+    data: Partial<LaboratoryReviewsResponse>;
   }>('/laboratories/reviews', { params });
-  return extractData(response);
+  const data = extractData(response);
+  const reviews = data?.reviews ?? [];
+  const totalReviews = data?.totalReviews ?? reviews.length;
+  return {
+    reviews,
+    averageRating: data?.averageRating ?? 0,
+    totalReviews,
+    pagination: data?.pagination ?? {
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 20,
+      total: totalReviews,
+      totalPages: 1,
+    },
+  };
 };
 
 // ---------------------------------------------------------------------------
@@ -119,11 +139,13 @@ export const updateLaboratoryProfileAPI = async (
 // Exams / Services (Panel Laboratorio)
 // ---------------------------------------------------------------------------
 
-export const getLaboratoryExamsAPI = async (): Promise<{ exams: LaboratoryExamDTO[] }> => {
-  const response = await httpClient.get<{ success: boolean; data: { exams: LaboratoryExamDTO[] } }>(
-    "/laboratories/exams",
-  );
-  return extractData(response);
+export const getLaboratoryExamsAPI = async (): Promise<LaboratoryExamDTO[]> => {
+  const response = await httpClient.get<{
+    success: boolean;
+    data: { data: LaboratoryExamDTO[]; pagination: PaginationMeta };
+  }>("/laboratories/exams", { params: { limit: 100 } });
+  const payload = extractData(response);
+  return Array.isArray(payload?.data) ? payload.data : [];
 };
 
 export type CreateLaboratoryExamBody = {

@@ -13,6 +13,7 @@ export const ReviewsSection = ({ isAesthetic = false }: Props) => {
     reviews = [],
     loading,
     total,
+    averageRating: backendAverageRating,
     page,
     setPage,
     limit,
@@ -21,7 +22,9 @@ export const ReviewsSection = ({ isAesthetic = false }: Props) => {
 
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: limit });
 
-  const averageRating = reviews.length > 0
+  const averageRating = backendAverageRating !== undefined
+    ? backendAverageRating
+    : reviews.length > 0
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
     : 0;
 

@@ -44,6 +44,7 @@ import { SettingsSection } from "../../../doctor-panel/presentation/components/S
 import { PaymentsSection } from "../../../doctor-panel/presentation/components/PaymentsSection";
 import { ReportsSection } from "../../../doctor-panel/presentation/components/ReportsSection";
 import { getAppointmentsAPI } from "../../../doctor-panel/infrastructure/appointments.api";
+import { toLocalYmd } from "../../../../shared/utils/local-date";
 
 type TabType =
   | "dashboard"
@@ -93,7 +94,7 @@ export const AestheticDashboardPage = () => {
       ? profileData
       : dashboardData;
 
-  const displayName = user?.name || "Centro Estético Glow & Spa";
+  const displayName = user?.name || "Centro Estético";
   const userProfile = {
     name: displayName,
     roleLabel: "Centro Estético",
@@ -108,17 +109,17 @@ export const AestheticDashboardPage = () => {
       .map((apt) => ({
         id: apt.id,
         patientName: apt.patientName || apt.patient_name || apt.patient?.user?.name || "Cliente",
-        date: apt.date || (apt.scheduledFor ? new Date(apt.scheduledFor).toISOString().split("T")[0] : ""),
+        date: apt.date || (apt.scheduledFor ? toLocalYmd(new Date(apt.scheduledFor)) : ""),
         time: apt.time || (apt.scheduledFor ? new Date(apt.scheduledFor).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : ""),
         reason: apt.service_name || apt.specialty || apt.reason || "Tratamiento Estético",
       }));
   }, [appointments]);
 
   // Métricas reales del proveedor
-  const visits = (user as any)?.provider?.profile_views || 0;
-  const contacts = 0;
-  const reviews = 0;
-  const rating = 5.0;
+  const visits = dashboardData?.visits ?? 0;
+  const contacts = dashboardData?.contacts ?? 0;
+  const reviews = dashboardData?.reviews ?? 0;
+  const rating = dashboardData?.rating ?? 0;
 
   // Cálculo dinámico de citas por semana
   const appointmentsByWeek = useMemo(() => {
@@ -223,7 +224,7 @@ export const AestheticDashboardPage = () => {
               </div>
             </div>
             <p className="text-sm text-gray-600 mb-1">Rating</p>
-            <p className="text-3xl font-bold text-gray-800">{rating}</p>
+            <p className="text-3xl font-bold text-gray-800">{Number(rating).toFixed(1)}</p>
           </div>
         </div>
       )}

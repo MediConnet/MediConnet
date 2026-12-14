@@ -35,7 +35,7 @@ export const ServicesSection = ({
   });
 
   const studies: LaboratoryStudy[] =
-    (examsResp?.exams || data.laboratory.studies || []).map((e: any) => ({
+    (examsResp || data.laboratory.studies || []).map((e: any) => ({
       id: e.id,
       name: e.name,
       description: e.description,

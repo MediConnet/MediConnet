@@ -13,6 +13,7 @@ import { SettingsSection } from "../components/SettingsSection";
 import { StatsCards } from "../components/StatsCards";
 import { DashboardContent } from "../components/DashboardContent";
 import { Stack } from "@mui/material";
+import { FEATURES } from "../../../../shared/constants/features";
 
 type TabType = "dashboard" | "profile" | "ads" | "reviews" | "products" | "settings";
 
@@ -105,12 +106,8 @@ export const SupplyDashboardPage = () => {
             />
             <SuppliesScheduleSection
               data={data}
-              onUpdate={(updatedData) => {
-                if (setData) {
-                  setData(updatedData);
-                } else {
-                  refetch();
-                }
+              onUpdate={() => {
+                refetch();
               }}
             />
             <SuppliesContactLocationSection
@@ -128,7 +125,7 @@ export const SupplyDashboardPage = () => {
         {currentTab === "ads" && <AdsSection />}
         {currentTab === "reviews" && <ReviewsSection />}
         {currentTab === "products" && <ProductsSection />}
-        {currentTab === "settings" && <SettingsSection />}
+        {FEATURES.NOTIFICATION_PREFERENCES && currentTab === "settings" && <SettingsSection />}
       </div>
     </DashboardLayout>
   );

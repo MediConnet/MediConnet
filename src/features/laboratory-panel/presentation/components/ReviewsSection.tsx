@@ -5,7 +5,7 @@ import { DataGrid, type GridColDef, type GridPaginationModel } from "@mui/x-data
 import { useState } from "react";
 
 export const ReviewsSection = () => {
-  const { reviews = [], loading, total, page, setPage, limit, setLimit } = useLaboratoryReviews();
+  const { reviews = [], loading, total, averageRating, page, setPage, limit, setLimit } = useLaboratoryReviews();
   const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({ page: 0, pageSize: limit });
 
   const handlePaginationChange = (model: GridPaginationModel) => {
@@ -13,11 +13,6 @@ export const ReviewsSection = () => {
     setPage(model.page + 1);
     setLimit(model.pageSize);
   };
-
-  const averageRating = reviews.length > 0
-    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-    : 0;
-  const totalReviews = reviews.length;
 
   const columns: GridColDef[] = [
     {

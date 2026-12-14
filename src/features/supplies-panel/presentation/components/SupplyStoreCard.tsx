@@ -3,6 +3,7 @@ import { LocationOn, AccessTime, WhatsApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import type { SupplyStore } from '../../domain/SupplyStore.entity';
 
+import { toWhatsAppNumber } from "../../../../shared/utils/whatsapp";
 interface SupplyStoreCardProps {
   supplyStore: SupplyStore;
 }
@@ -13,7 +14,7 @@ export const SupplyStoreCard = ({ supplyStore }: SupplyStoreCardProps) => {
   const handleWhatsApp = (e: React.MouseEvent) => {
     e.stopPropagation();
     const message = encodeURIComponent(`Hola, me interesa información sobre ${supplyStore.name}`);
-    window.open(`https://wa.me/${supplyStore.phone.replace('+', '')}?text=${message}`, '_blank');
+    window.open(`https://wa.me/${toWhatsAppNumber(supplyStore.phone) ?? ''}?text=${message}`, '_blank');
   };
 
   const handleLocation = (e: React.MouseEvent) => {

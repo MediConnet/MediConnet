@@ -1,5 +1,5 @@
 import { Box, Card, CardContent, Typography, Grid2 } from "@mui/material";
-import { People, LocalHospital, Event, CheckCircle } from "@mui/icons-material";
+import { People, LocalHospital, Event, CheckCircle, Visibility, TouchApp } from "@mui/icons-material";
 import type { ClinicDashboard } from "../types/clinic.entity";
 
 interface StatsCardsProps {
@@ -31,6 +31,18 @@ export const StatsCards = ({ data }: StatsCardsProps) => {
       value: data.completedAppointments,
       icon: <CheckCircle sx={{ fontSize: 40, color: "#8b5cf6" }} />,
       color: "#8b5cf6",
+    },
+    {
+      title: "Visitas al perfil",
+      value: data.profileViews ?? 0,
+      icon: <Visibility sx={{ fontSize: 40, color: "#0ea5e9" }} />,
+      color: "#0ea5e9",
+    },
+    {
+      title: "Contactos recibidos",
+      value: data.contactClicks ?? 0,
+      icon: <TouchApp sx={{ fontSize: 40, color: "#f59e0b" }} />,
+      color: "#f59e0b",
     },
   ];
 

@@ -6,6 +6,7 @@ export const useLaboratoryReviews = () => {
   const [reviews, setReviews] = useState<LaboratoryReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const [averageRating, setAverageRating] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
@@ -13,8 +14,9 @@ export const useLaboratoryReviews = () => {
     setLoading(true);
     try {
       const result = await getLaboratoryPanelReviewsAPI({ page, limit });
-      setReviews(result.data);
-      setTotal(result.pagination.total);
+      setReviews(result.reviews);
+      setTotal(result.totalReviews);
+      setAverageRating(result.averageRating);
     } catch (error) {
       console.error('Error cargando reseñas:', error);
     } finally {
@@ -26,5 +28,5 @@ export const useLaboratoryReviews = () => {
     loadData();
   }, [loadData]);
 
-  return { reviews, loading, total, page, setPage, limit, setLimit, refetch: loadData };
+  return { reviews, loading, total, averageRating, page, setPage, limit, setLimit, refetch: loadData };
 };

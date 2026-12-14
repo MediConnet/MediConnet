@@ -4,7 +4,6 @@ import {
   Close,
   CloudUpload,
   Description,
-  Language,
   LocationOn,
   Save,
   Visibility,
@@ -39,12 +38,17 @@ import type { PharmacyProfile } from "../../domain/pharmacy-profile.entity";
 import { getPharmacyChains } from "../../../../shared/lib/pharmacy-chains";
 import type { PharmacyChain } from "../../../admin-dashboard/domain/pharmacy-chain.entity";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import {
+  compressImageToDataUrl,
+  MAX_ORIGINAL_IMAGE_BYTES,
+} from "../../../../shared/utils/image-compress";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   initialData: PharmacyProfile | null;
   onSave: (data: PharmacyProfile) => void;
+  isSaving?: boolean;
 }
 
 export const EditPharmacyModal = ({
@@ -52,6 +56,7 @@ export const EditPharmacyModal = ({
   onClose,
   initialData,
   onSave,
+  isSaving = false,
 }: Props) => {
   const theme = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,9 +66,7 @@ export const EditPharmacyModal = ({
   // Estado: Identidad de marca + dirección + estado
   const [formData, setFormData] = useState<Partial<PharmacyProfile>>({
     commercialName: "",
-    ruc: "",
     description: "",
-    websiteUrl: "",
     logoUrl: "",
     address: "",
     status: "draft",
@@ -117,9 +120,7 @@ export const EditPharmacyModal = ({
         // ⭐ Si es miembro de cadena, usar datos de la cadena del backend
         setFormData({
           commercialName: initialData.chainName || initialData.commercialName || "",
-          ruc: initialData.ruc || "",
           description: initialData.chainDescription || initialData.description || "",
-          websiteUrl: initialData.websiteUrl || "",
           logoUrl: initialData.chainLogo || initialData.logoUrl || "",
           address: initialData.address || "",
           status: initialData.status || "draft",
@@ -145,9 +146,7 @@ export const EditPharmacyModal = ({
           setSelectedChain(chain);
           setFormData({
             commercialName: initialData.commercialName || "",
-            ruc: initialData.ruc || "",
             description: initialData.description || "",
-            websiteUrl: initialData.websiteUrl || "",
             logoUrl: initialData.logoUrl || "",
             address: initialData.address || "",
             status: initialData.status || "draft",
@@ -159,9 +158,7 @@ export const EditPharmacyModal = ({
         } else {
           setFormData({
             commercialName: initialData.commercialName || "",
-            ruc: initialData.ruc || "",
             description: initialData.description || "",
-            websiteUrl: initialData.websiteUrl || "",
             logoUrl: initialData.logoUrl || "",
             address: initialData.address || "",
             status: initialData.status || "draft",
@@ -178,9 +175,7 @@ export const EditPharmacyModal = ({
       // Resetear formulario cuando se abre sin datos iniciales
       setFormData({
         commercialName: "",
-        ruc: "",
         description: "",
-        websiteUrl: "",
         logoUrl: "",
         address: "",
         status: "draft",
@@ -244,17 +239,18 @@ export const EditPharmacyModal = ({
     const file = event.target.files?.[0];
     if (file) {
       if (!file.type.startsWith("image/")) return;
-      if (file.size > 5 * 1024 * 1024) {
-        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen debe ser menor a 5MB.');
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen es demasiado grande.');
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setFormData((prev) => ({ ...prev, logoUrl: base64 }));
-        setHasNewImage(true);
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 800)
+        .then((dataUrl) => {
+          setFormData((prev) => ({ ...prev, logoUrl: dataUrl }));
+          setHasNewImage(true);
+        })
+        .catch(() => {
+          useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
+        });
     }
   };
 
@@ -268,16 +264,17 @@ export const EditPharmacyModal = ({
     const file = event.target.files?.[0];
     if (file) {
       if (!file.type.startsWith("image/")) return;
-      if (file.size > 5 * 1024 * 1024) {
-        alert("La imagen debe ser menor a 5MB");
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen es demasiado grande.');
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setFormData((prev) => ({ ...prev, imageUrl: base64 }));
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 1600)
+        .then((dataUrl) => {
+          setFormData((prev) => ({ ...prev, imageUrl: dataUrl }));
+        })
+        .catch(() => {
+          useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
+        });
     }
   };
 
@@ -288,23 +285,24 @@ export const EditPharmacyModal = ({
     if (files && files.length > 0) {
       Array.from(files).forEach((file) => {
         if (!file.type.startsWith("image/")) return;
-        if (file.size > 5 * 1024 * 1024) {
-          alert(`La imagen ${file.name} debe ser menor a 5MB`);
+        if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+          useFeedbackStore.getState().showFeedback('error', 'Error', `La imagen ${file.name} es demasiado grande.`);
           return;
         }
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result as string;
-          setFormData((prev) => {
-            const currentImages = prev.previewImages || [];
-            if (currentImages.length >= 6) {
-              alert("Puedes subir un máximo de 6 imágenes de vista previa");
-              return prev;
-            }
-            return { ...prev, previewImages: [...currentImages, base64] };
+        compressImageToDataUrl(file, 1600)
+          .then((dataUrl) => {
+            setFormData((prev) => {
+              const currentImages = prev.previewImages || [];
+              if (currentImages.length >= 6) {
+                useFeedbackStore.getState().showFeedback('error', 'Error', 'Puedes subir un máximo de 6 imágenes de vista previa.');
+                return prev;
+              }
+              return { ...prev, previewImages: [...currentImages, dataUrl] };
+            });
+          })
+          .catch(() => {
+            useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
           });
-        };
-        reader.readAsDataURL(file);
       });
     }
   };
@@ -348,7 +346,6 @@ export const EditPharmacyModal = ({
       delete savedData.chainDescription; // No enviar (solo lectura)
       onSave(savedData as PharmacyProfile);
     }
-    onClose();
   };
 
   return (
@@ -830,18 +827,7 @@ export const EditPharmacyModal = ({
               )}
             </Grid2>
 
-            {/* RUC y Descripción - Siempre editables */}
-            <Grid2 size={{ xs: 12 }}>
-              <TextField
-                fullWidth
-                label="RUC / Razón Social"
-                placeholder="Ej: 1790000000001"
-                value={formData.ruc}
-                onChange={(e) => handleChange("ruc", e.target.value)}
-                helperText="Información interna para facturación"
-              />
-            </Grid2>
-
+            {/* Descripción */}
             <Grid2 size={{ xs: 12 }}>
               {isChainMember ? (
                 <Box>
@@ -909,23 +895,6 @@ export const EditPharmacyModal = ({
                 }}
               />
             </Grid2>
-
-            <Grid2 size={{ xs: 12 }}>
-              <TextField
-                fullWidth
-                label="Sitio Web (Opcional)"
-                placeholder="www.mifarmacia.com"
-                value={formData.websiteUrl}
-                onChange={(e) => handleChange("websiteUrl", e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Language color="action" fontSize="small" />
-                    </InputAdornment>
-                  ),
-                }}
-              />
-            </Grid2>
           </Grid2>
         </Stack>
       </DialogContent>
@@ -938,7 +907,7 @@ export const EditPharmacyModal = ({
           variant="contained"
           onClick={handleSave}
           startIcon={<Save />}
-          disabled={isChainMember ? false : (!formData.commercialName && !formData.chainId)}
+          disabled={isSaving || (isChainMember ? false : (!formData.commercialName && !formData.chainId))}
           sx={{
             borderRadius: 2,
             px: 3,

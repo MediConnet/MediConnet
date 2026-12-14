@@ -5,6 +5,8 @@ import { getPharmacyProfileUseCase } from "../../application/get-pharmacy-profil
 import { updatePharmacyProfileAPI } from "../../infrastructure/pharmacy.api";
 import type { PharmacyProfile } from "../../domain/pharmacy-profile.entity";
 import { getPharmacyChains } from "../../../../shared/lib/pharmacy-chains";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
+import { IMAGES_TOO_HEAVY_MESSAGE, isPayloadTooLargeError } from "../../../../shared/utils/image-compress";
 
 /**
  * Hook: Obtener perfil de la farmacia
@@ -66,8 +68,12 @@ export const useUpdatePharmacyProfile = () => {
       queryClient.invalidateQueries({ queryKey: ['pharmacies', 'profile', user?.id] });
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
     },
-    onError: () => {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    onError: (error) => {
+      logApiError("pharmacy-profile", error);
+      const message = isPayloadTooLargeError(error)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(error, { allowBackendMessage: true });
+      feedback.showFeedback('error', 'Error', message);
     },
   });
 };

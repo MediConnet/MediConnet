@@ -9,6 +9,7 @@ import {
   Block,
 } from "@mui/icons-material";
 import {
+  Alert,
   Avatar,
   Box,
   Button,
@@ -35,6 +36,8 @@ import { DashboardLayout } from "../../../../shared/layouts/DashboardLayout";
 import { usePharmacyChains } from "../hooks/usePharmacyChains";
 import type { PharmacyChain } from "../../domain/pharmacy-chain.entity";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
+import { compressImageToDataUrl, IMAGES_TOO_HEAVY_MESSAGE, isPayloadTooLargeError } from "../../../../shared/utils/image-compress";
 
 
 export const PharmacyChainsPage = () => {
@@ -122,7 +125,8 @@ export const PharmacyChainsPage = () => {
         feedback.showFeedback("success", "Operación completada", "Cadena creada correctamente.");
       }
       setIsModalOpen(false);
-    } catch (err) {
+    } catch (e) {
+      feedback.showFeedback("error", "Error", isPayloadTooLargeError(e) ? IMAGES_TOO_HEAVY_MESSAGE : getUserFriendlyMessage(e, { allowBackendMessage: true }));
     } finally {
       setSaving(false);
     }
@@ -131,11 +135,9 @@ export const PharmacyChainsPage = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData({ ...formData, logoUrl: reader.result as string });
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 600)
+        .then((result) => setFormData((prev) => ({ ...prev, logoUrl: result })))
+        .catch(() => feedback.showFeedback("error", "Error", "No se pudo procesar la imagen."));
     }
   };
 

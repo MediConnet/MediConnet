@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../../../../app/store/auth.store";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
+import { IMAGES_TOO_HEAVY_MESSAGE, isPayloadTooLargeError } from "../../../../shared/utils/image-compress";
 import { getPharmacyBranchesUseCase } from "../../application/get-pharmacy-branches.usecase";
 import type { PharmacyBranch } from "../../domain/pharmacy-branch.entity";
 import {
@@ -9,6 +11,11 @@ import {
   deletePharmacyBranchAPI,
   updatePharmacyBranchAPI,
 } from "../../infrastructure/pharmacy.api";
+
+const branchErrorMessage = (err: unknown): string =>
+  isPayloadTooLargeError(err)
+    ? IMAGES_TOO_HEAVY_MESSAGE
+    : getUserFriendlyMessage(err, { allowBackendMessage: true });
 
 export const usePharmacyBranches = () => {
   const { user } = useAuthStore();
@@ -68,12 +75,13 @@ export const useCreatePharmacyBranch = () => {
       
       return { previousBranches };
     },
-    onError: (_err, _newBranch, context) => {
+    onError: (err, _newBranch, context) => {
       // Rollback en caso de error
       if (context?.previousBranches) {
         queryClient.setQueryData(['pharmacies', 'branches', user?.id], context.previousBranches);
       }
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError("pharmacy-branches", err);
+      feedback.showFeedback('error', 'Error', branchErrorMessage(err));
     },
     onSuccess: () => {
       // Invalidar para refrescar con datos reales
@@ -106,11 +114,12 @@ export const useUpdatePharmacyBranch = () => {
       
       return { previousBranches };
     },
-    onError: (_err, _updatedBranch, context) => {
+    onError: (err, _updatedBranch, context) => {
       if (context?.previousBranches) {
         queryClient.setQueryData(['pharmacies', 'branches', user?.id], context.previousBranches);
       }
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError("pharmacy-branches", err);
+      feedback.showFeedback('error', 'Error', branchErrorMessage(err));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pharmacies', 'branches', user?.id] });
@@ -142,11 +151,12 @@ export const useDeletePharmacyBranch = () => {
       
       return { previousBranches };
     },
-    onError: (_err, _branchId, context) => {
+    onError: (err, _branchId, context) => {
       if (context?.previousBranches) {
         queryClient.setQueryData(['pharmacies', 'branches', user?.id], context.previousBranches);
       }
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError("pharmacy-branches", err);
+      feedback.showFeedback('error', 'Error', branchErrorMessage(err));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['pharmacies', 'branches', user?.id] });

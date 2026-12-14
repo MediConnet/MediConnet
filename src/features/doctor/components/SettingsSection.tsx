@@ -21,6 +21,7 @@ import {
 } from "@mui/material";
 import { useAuthStore } from "../../../app/store/auth.store";
 import { useFeedbackStore } from "../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
 import { useUpdateDoctorProfile } from "../hooks/useUpdateDoctorProfile";
 import type { WorkSchedule, TimeSlot } from "../types/DoctorDashboard.entity";
 import { useDoctorDashboard } from "../hooks/useDoctorDashboard";
@@ -241,8 +242,9 @@ export const SettingsSection = () => {
       setBlockedSlots((prev) => [...prev, created]);
       setNewBlockedDate("");
       feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    } catch (error) {
+      logApiError('doctor-settings', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     } finally {
       setSavingBlocked(false);
     }
@@ -261,8 +263,9 @@ export const SettingsSection = () => {
         prev.filter((s) => !(s.date === date && s.startTime === "00:00" && s.endTime === "23:59")),
       );
       feedback.showFeedback('success', 'Registro eliminado', 'La acción se completó correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    } catch (error) {
+      logApiError('doctor-settings', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     } finally {
       setSavingBlocked(false);
     }
@@ -306,8 +309,9 @@ export const SettingsSection = () => {
       });
       refetch();
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    } catch (error) {
+      logApiError('doctor-settings', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     }
   };
 

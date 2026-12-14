@@ -61,12 +61,6 @@ export const RealtimeProvider = ({ children }: { children: ReactNode }) => {
       // Pharmacy reviews uses local state (hook subscribes to realtime events)
     });
 
-    socket.on("order:updated", (payload) => {
-      emitRealtimeEvent("order:updated", payload);
-      queryClient.invalidateQueries({ queryKey: ["supplies", "dashboard", userId] });
-      // Orders list is local state (OrdersSection subscribes to realtime events)
-    });
-
     socket.on("notification:new", (payload) => {
       emitRealtimeEvent("notification:new", payload);
       // If/when notifications are moved to React Query, invalidate here.

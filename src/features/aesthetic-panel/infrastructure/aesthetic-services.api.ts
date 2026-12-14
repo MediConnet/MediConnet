@@ -39,7 +39,7 @@ export const getAestheticServicesAPI = async (
 
   const raw = extractData(response);
   const data = Array.isArray(raw) ? raw : (raw as any)?.data || [];
-  const pagination = (response.data as any)?.pagination || { total: data.length, page, limit };
+  const pagination = (raw as any)?.pagination || (response.data as any)?.pagination || { total: data.length, page, limit };
 
   return {
     data,

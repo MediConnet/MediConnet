@@ -2,6 +2,7 @@ import { httpClient, extractData } from '../../../shared/lib/http';
 import type { PaginatedResponse } from '../../../shared/types/pagination';
 import type { SupplyStore } from '../domain/SupplyStore.entity';
 import type { Review } from '../domain/Review.entity';
+import type { WorkSchedule } from '../domain/SupplyDashboard.entity';
 
 export interface SupplyProfile {
   id: string;
@@ -19,6 +20,7 @@ export interface SupplyProfile {
   imageUrl?: string | null;
   preview_images?: string[];
   isActive: boolean;
+  workSchedule?: WorkSchedule[];
 }
 
 /**
@@ -48,17 +50,34 @@ export const getSupplyAPI = async (id: string): Promise<SupplyStore> => {
 
 /**
  * API: Obtener reseñas de una tienda de insumos (vista pública)
- * Endpoint: GET /api/supplies/:id/reviews
+ * Endpoint: GET /api/public/branches/:branchId/reviews
  */
 export const getSupplyReviewsAPI = async (
-  supplyStoreId: string,
+  branchId: string,
   params?: { page?: number; limit?: number }
 ): Promise<PaginatedResponse<Review>> => {
-  const response = await httpClient.get<{ success: boolean; data: PaginatedResponse<Review> }>(
-    `/supplies/${supplyStoreId}/reviews`,
+  const response = await httpClient.get<{ success: boolean; data: any }>(
+    `/public/branches/${branchId}/reviews`,
     { params }
   );
-  return extractData(response);
+  const raw = extractData(response);
+  const data: Review[] = (raw?.reviews || []).map((r: any): Review => ({
+    id: r.id,
+    userId: r.patient?.id ?? '',
+    rating: r.rating ?? 0,
+    comment: r.comment ?? '',
+    userName: r.patient?.fullName ?? 'Usuario',
+    createdAt: r.createdAt ?? new Date().toISOString(),
+  }));
+  return {
+    data,
+    pagination: {
+      total: raw?.pagination?.total ?? raw?.totalReviews ?? data.length,
+      page: raw?.pagination?.page ?? params?.page ?? 1,
+      limit: raw?.pagination?.limit ?? params?.limit ?? 20,
+      totalPages: raw?.pagination?.totalPages ?? 1,
+    },
+  };
 };
 
 /**
@@ -108,11 +127,11 @@ export const getSupplyPanelReviewsAPI = async (
 
 /**
  * API: Crear una reseña
- * Endpoint: POST /api/supplies/:id/reviews
+ * Endpoint: POST /api/public/branches/:branchId/reviews
  */
 export const createReviewAPI = async (params: { supplyStoreId: string; rating: number; comment?: string }): Promise<Review> => {
   const response = await httpClient.post<{ success: boolean; data: Review }>(
-    `/supplies/${params.supplyStoreId}/reviews`,
+    `/public/branches/${params.supplyStoreId}/reviews`,
     { rating: params.rating, comment: params.comment }
   );
   return extractData(response);
@@ -141,6 +160,21 @@ export const updateSupplyProfileAPI = async (
   const response = await httpClient.put<{ success: boolean; data: SupplyProfile }>(
     '/supplies/profile',
     profile
+  );
+  return extractData(response);
+};
+
+/**
+ * API: Actualizar horarios de atención del proveedor de insumos
+ * Endpoint: PUT /api/supplies/profile (campo schedules)
+ * Requiere: Bearer token
+ */
+export const updateSupplyScheduleAPI = async (
+  schedules: WorkSchedule[]
+): Promise<SupplyProfile> => {
+  const response = await httpClient.put<{ success: boolean; data: SupplyProfile }>(
+    '/supplies/profile',
+    { schedules }
   );
   return extractData(response);
 };
