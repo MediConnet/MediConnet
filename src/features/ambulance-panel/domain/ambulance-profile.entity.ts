@@ -12,6 +12,7 @@ export interface AmbulanceProfile {
   google_maps_url?: string | null;
   whatsappContact: string;
   emergencyPhone: string;
+  contactEmail?: string | null;
   arrivalField?: number;
   ambulanceType?: "basic" | "advanced" | "mobile-icu"; // Tipo de ambulancia
   coverageZone?: string; // Zona de cobertura (ej: "Quito y alrededores")

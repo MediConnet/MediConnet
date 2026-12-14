@@ -71,8 +71,8 @@ export const AdsOverviewPage = () => {
   const loadAds = useCallback(async () => {
     setIsLoading(true);
     try {
-      const allAds = await getAdRequestsUseCase("all");
-      setAds(allAds);
+      const result = await getAdRequestsUseCase({ limit: 100 });
+      setAds(result.data);
     } catch (error) {
       console.error("Error loading ads:", error);
     } finally {

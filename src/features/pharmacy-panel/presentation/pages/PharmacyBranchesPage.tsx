@@ -37,7 +37,7 @@ export const PharmacyBranchesPage = () => {
     isActive: true,
   };
   // 1. Hook para obtener sucursales
-  const { branches, isLoading, total, page, setPage, limit, setLimit } = usePharmacyBranches();
+  const { branches, loading: isLoading, total, page, setPage, limit, setLimit, refetch } = usePharmacyBranches();
   
   // 2. Hooks de mutations con optimistic updates
   const { mutateAsync: addBranch } = useCreatePharmacyBranch();
@@ -68,6 +68,7 @@ export const PharmacyBranchesPage = () => {
     feedback.showDelete("Eliminar sucursal", "¿Estás seguro de eliminar esta sucursal?", async () => {
       try {
         await deleteBranch(id);
+        await refetch();
       } catch (error) {
         console.error("Error eliminando sucursal:", error);
       }
@@ -86,6 +87,7 @@ export const PharmacyBranchesPage = () => {
         await addBranch(branchData);
       }
       setIsModalOpen(false);
+      await refetch();
     } catch (error) {
       console.error("Error guardando sucursal:", error);
     }

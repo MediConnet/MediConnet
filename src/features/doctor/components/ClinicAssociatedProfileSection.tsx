@@ -25,6 +25,7 @@ import { useClinicAssociatedDoctor } from "../../association/hooks/useClinicAsso
 import { updateClinicAssociatedProfileAPI } from "../../association/api/clinic-associated.api";
 import { useSpecialties } from "../../auth/presentation/hooks/useSpecialties";
 import { useFeedbackStore } from "../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
 
 interface ClinicAssociatedProfileSectionProps {
   clinicId: string;
@@ -94,8 +95,8 @@ export const ClinicAssociatedProfileSection = ({
         await updateClinicAssociatedProfileAPI(updatedProfile);
         feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
       } catch (error) {
-        console.error("Error actualizando perfil:", error);
-        feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+        logApiError('doctor-clinic-associated-profile', error);
+        feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
       } finally {
         setSaving(false);
       }

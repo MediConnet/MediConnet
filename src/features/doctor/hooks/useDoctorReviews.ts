@@ -8,6 +8,7 @@ export const useDoctorReviews = () => {
   const [reviews, setReviews] = useState<DoctorReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const [averageRating, setAverageRating] = useState<number | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
@@ -18,6 +19,7 @@ export const useDoctorReviews = () => {
       const result = await getDoctorPanelReviewsAPI({ page, limit });
       setReviews(result.data);
       setTotal(result.pagination.total);
+      setAverageRating(result.averageRating);
     } catch (error) {
       console.error("Error cargando reseñas:", error);
     } finally {
@@ -33,6 +35,7 @@ export const useDoctorReviews = () => {
     reviews,
     loading,
     total,
+    averageRating,
     page,
     setPage,
     limit,

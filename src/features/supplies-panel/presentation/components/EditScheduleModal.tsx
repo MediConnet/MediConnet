@@ -16,6 +16,9 @@ import {
 import Grid2 from "@mui/material/Grid2";
 import { useState, useEffect } from "react";
 import type { SupplyDashboard, WorkSchedule } from "../../domain/SupplyDashboard.entity";
+import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
+import { updateSupplyScheduleAPI } from "../../infrastructure/supply.api";
 
 interface EditScheduleModalProps {
   open: boolean;
@@ -51,6 +54,8 @@ export const EditScheduleModal = ({
   onSave,
 }: EditScheduleModalProps) => {
   const [formData, setFormData] = useState<WorkSchedule[]>([]);
+  const [saving, setSaving] = useState(false);
+  const feedback = useFeedbackStore();
 
   useEffect(() => {
     if (data.supply.workSchedule && data.supply.workSchedule.length > 0) {
@@ -107,18 +112,43 @@ export const EditScheduleModal = ({
     return `${startDay}-${endDay} ${startTime}-${endTime}`;
   };
 
-  const handleSave = () => {
-    const scheduleString = getDynamicScheduleText(formData);
-    const updatedData: SupplyDashboard = {
-      ...data,
-      supply: {
-        ...data.supply,
-        workSchedule: formData,
-        schedule: scheduleString,
-      },
-    };
-    onSave(updatedData);
-    onClose();
+  const handleSave = async () => {
+    const invalid = formData.find(
+      (d) => d.enabled && (!d.startTime || !d.endTime || d.endTime <= d.startTime)
+    );
+    if (invalid) {
+      feedback.showFeedback(
+        "error",
+        "Horario inválido",
+        `La hora de fin debe ser posterior a la de inicio (${DAYS_LABELS[invalid.day] || invalid.day}).`
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await updateSupplyScheduleAPI(formData);
+      const updatedData: SupplyDashboard = {
+        ...data,
+        supply: {
+          ...data.supply,
+          workSchedule: formData,
+          schedule: getDynamicScheduleText(formData),
+        },
+      };
+      onSave(updatedData);
+      onClose();
+      feedback.showFeedback(
+        "success",
+        "Cambios guardados",
+        "Los horarios fueron actualizados correctamente."
+      );
+    } catch (error) {
+      console.error("Error updating supply schedule:", error);
+      feedback.showFeedback("error", "Error", getUserFriendlyMessage(error, { allowBackendMessage: true }));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -237,6 +267,7 @@ export const EditScheduleModal = ({
         <Button
           variant="contained"
           onClick={handleSave}
+          disabled={saving}
           startIcon={<Save />}
           sx={{
             borderRadius: 2,

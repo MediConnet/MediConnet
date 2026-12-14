@@ -29,6 +29,12 @@ import Grid2 from "@mui/material/Grid2";
 import { useEffect, useRef, useState } from "react";
 import type { PharmacyBranch } from "../../domain/pharmacy-branch.entity";
 import { parseCoordinate } from "../../../../shared/lib/parseCoordinate";
+import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import {
+  compressImageToDataUrl,
+  isRemoteImageUrl,
+  MAX_ORIGINAL_IMAGE_BYTES,
+} from "../../../../shared/utils/image-compress";
 
 interface Props {
   open: boolean;
@@ -128,13 +134,18 @@ export const PharmacyBranchModal = ({
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setImagePreview(base64);
-        handleChange("imageUrl", base64); // base64 que el backend puede procesar con Cloudinary
-      };
-      reader.readAsDataURL(file);
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen es demasiado grande.');
+        return;
+      }
+      compressImageToDataUrl(file, 1600)
+        .then((dataUrl) => {
+          setImagePreview(dataUrl);
+          handleChange("imageUrl", dataUrl);
+        })
+        .catch(() => {
+          useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
+        });
     }
   };
 
@@ -156,15 +167,17 @@ export const PharmacyBranchModal = ({
     const imageUrl = formData.imageUrl;
     const safeImageUrl = imageUrl && imageUrl.startsWith('blob:') ? (branchToEdit?.imageUrl ?? null) : imageUrl;
     
+    const { imageUrl: _ignoredImageUrl, ...restFormData } = formData;
     const dataToSave = {
-      ...formData,
+      ...restFormData,
       openingHours: finalHours,
-      imageUrl: safeImageUrl,
+      ...(safeImageUrl === null || (safeImageUrl && !isRemoteImageUrl(safeImageUrl))
+        ? { imageUrl: safeImageUrl }
+        : {}),
       latitude: formData.latitude ? parseCoordinate(String(formData.latitude)) : null,
       longitude: formData.longitude ? parseCoordinate(String(formData.longitude)) : null,
     };
     onSave(dataToSave);
-    onClose();
   };
 
   return (

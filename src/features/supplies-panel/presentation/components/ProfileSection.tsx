@@ -27,6 +27,14 @@ import { useAuthStore } from "../../../../app/store/auth.store";
 import type { SupplyDashboard } from "../../domain/SupplyDashboard.entity";
 import { updateSupplyProfileAPI } from "../../infrastructure/supply.api";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
+import {
+  compressImageToDataUrl,
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+  isRemoteImageUrl,
+  MAX_ORIGINAL_IMAGE_BYTES,
+} from "../../../../shared/utils/image-compress";
 
 interface ProfileSectionProps {
   data: SupplyDashboard;
@@ -92,9 +100,10 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
         name: formData.name,
         description: formData.description,
         isActive: formData.isActive,
-        logoUrl: profileImage,
-        profile_picture_url: profileImage,
-        imageUrl: bannerImage,
+        ...(profileImage && !isRemoteImageUrl(profileImage)
+          ? { logoUrl: profileImage, profile_picture_url: profileImage }
+          : {}),
+        ...(bannerImage && !isRemoteImageUrl(bannerImage) ? { imageUrl: bannerImage } : {}),
         preview_images: previewImages,
         // mantener campos existentes si el backend requiere body completo
         address: data?.supply?.address || "",
@@ -128,8 +137,11 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
       if (onUpdate) onUpdate(updatedData);
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
     } catch (e: any) {
-      console.error("Error updating supply profile:", e);
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError("supplies-profile", e);
+      const message = isPayloadTooLargeError(e)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(e, { allowBackendMessage: true });
+      feedback.showFeedback('error', 'Error', message);
     }
   };
 
@@ -148,16 +160,15 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
         useFeedbackStore.getState().showFeedback('error', 'Error', 'Por favor selecciona un archivo de imagen.');
         return;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen debe ser menor a 5MB.');
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen debe ser menor a 15MB.');
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64String = reader.result as string;
-        setProfileImage(base64String);
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 800)
+        .then(setProfileImage)
+        .catch(() => {
+          useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
+        });
     }
   };
 
@@ -172,16 +183,13 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
         alert("Por favor selecciona un archivo de imagen");
         return;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        alert("La imagen debe ser menor a 5MB");
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        alert("La imagen debe ser menor a 15MB");
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64String = reader.result as string;
-        setBannerImage(base64String);
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 1600)
+        .then(setBannerImage)
+        .catch(() => alert("No se pudo procesar la imagen"));
     }
   };
 
@@ -194,22 +202,21 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
     if (files && files.length > 0) {
       Array.from(files).forEach((file) => {
         if (!file.type.startsWith("image/")) return;
-        if (file.size > 5 * 1024 * 1024) {
-          alert(`La imagen ${file.name} debe ser menor a 5MB`);
+        if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+          alert(`La imagen ${file.name} debe ser menor a 15MB`);
           return;
         }
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64String = reader.result as string;
-          setPreviewImages((prev) => {
-            if (prev.length >= 6) {
-              alert("Puedes subir un máximo de 6 imágenes de vista previa");
-              return prev;
-            }
-            return [...prev, base64String];
-          });
-        };
-        reader.readAsDataURL(file);
+        compressImageToDataUrl(file, 1600)
+          .then((base64String) => {
+            setPreviewImages((prev) => {
+              if (prev.length >= 6) {
+                alert("Puedes subir un máximo de 6 imágenes de vista previa");
+                return prev;
+              }
+              return [...prev, base64String];
+            });
+          })
+          .catch(() => alert(`No se pudo procesar la imagen ${file.name}`));
       });
     }
   };
@@ -562,7 +569,7 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
                       {profileImage ? "Cambiar logo" : "Subir logo"}
                     </Button>
                     <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                      JPG, PNG. Mín. 500x500px (cuadrado). Máx. 5MB.
+                      JPG, PNG. Mín. 500x500px (cuadrado). Máx. 15MB.
                     </Typography>
                   </Box>
                 </Box>
@@ -615,7 +622,7 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
                       {bannerImage ? "Cambiar banner" : "Subir banner"}
                     </Button>
                     <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                      Recomendado 800x180px (relación 4:1). Máx. 5MB.
+                      Recomendado 800x180px (relación 4:1). Máx. 15MB.
                     </Typography>
                   </Box>
                 </Box>

@@ -26,6 +26,7 @@ import type { AmbulanceProfile } from "../../domain/ambulance-profile.entity";
 import { parseCoordinate } from "../../../../shared/lib/parseCoordinate";
 import { AMBULANCE_TYPE_LABELS, AMBULANCE_AVAILABILITY_LABELS } from "../../../../shared/config/domain.constants";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { compressImageToDataUrl, MAX_ORIGINAL_IMAGE_BYTES } from "../../../../shared/utils/image-compress";
 
 interface Props {
   open: boolean;
@@ -50,7 +51,11 @@ export const EditProfileModal = ({
 
   useEffect(() => {
     if (initialData) {
-      setFormData(initialData);
+      setFormData({
+        ...initialData,
+        availability: initialData.availability || "24/7",
+        ambulanceType: initialData.ambulanceType || "basic",
+      });
       setHasNewImage(false);
     }
   }, [initialData, open]);
@@ -105,17 +110,16 @@ export const EditProfileModal = ({
     const file = event.target.files?.[0];
     if (file && formData) {
       if (!file.type.startsWith("image/")) return;
-      if (file.size > 5 * 1024 * 1024) {
-        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen debe ser menor a 5MB.');
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen es demasiado grande.');
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setFormData({ ...formData, bannerUrl: base64 });
-        setHasNewImage(true);
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 1600)
+        .then((base64) => {
+          setFormData((prev) => (prev ? { ...prev, bannerUrl: base64 } : prev));
+          setHasNewImage(true);
+        })
+        .catch(() => useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.'));
     }
   };
 
@@ -127,16 +131,15 @@ export const EditProfileModal = ({
     const file = event.target.files?.[0];
     if (file && formData) {
       if (!file.type.startsWith("image/")) return;
-      if (file.size > 5 * 1024 * 1024) {
-        alert("La imagen debe ser menor a 5MB");
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        useFeedbackStore.getState().showFeedback('error', 'Error', 'La imagen es demasiado grande.');
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setFormData({ ...formData, logoUrl: base64, profile_picture_url: base64 });
-      };
-      reader.readAsDataURL(file);
+      compressImageToDataUrl(file, 800)
+        .then((base64) => {
+          setFormData((prev) => (prev ? { ...prev, logoUrl: base64, profile_picture_url: base64 } : prev));
+        })
+        .catch(() => useFeedbackStore.getState().showFeedback('error', 'Error', 'No se pudo procesar la imagen.'));
     }
   };
 
@@ -149,24 +152,23 @@ export const EditProfileModal = ({
     if (files && files.length > 0 && formData) {
       Array.from(files).forEach((file) => {
         if (!file.type.startsWith("image/")) return;
-        if (file.size > 5 * 1024 * 1024) {
-          alert(`La imagen ${file.name} debe ser menor a 5MB`);
+        if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+          useFeedbackStore.getState().showFeedback('error', 'Error', `La imagen ${file.name} es demasiado grande.`);
           return;
         }
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result as string;
-          setFormData((prev) => {
-            if (!prev) return prev;
-            const currentImages = prev.previewImages || [];
-            if (currentImages.length >= 6) {
-              alert("Puedes subir un máximo de 6 imágenes de vista previa");
-              return prev;
-            }
-            return { ...prev, previewImages: [...currentImages, base64] };
-          });
-        };
-        reader.readAsDataURL(file);
+        compressImageToDataUrl(file, 1600)
+          .then((base64) => {
+            setFormData((prev) => {
+              if (!prev) return prev;
+              const currentImages = prev.previewImages || [];
+              if (currentImages.length >= 6) {
+                useFeedbackStore.getState().showFeedback('error', 'Error', 'Puedes subir un máximo de 6 imágenes de vista previa.');
+                return prev;
+              }
+              return { ...prev, previewImages: [...currentImages, base64] };
+            });
+          })
+          .catch(() => useFeedbackStore.getState().showFeedback('error', 'Error', `No se pudo procesar la imagen ${file.name}.`));
       });
     }
   };
@@ -181,8 +183,12 @@ export const EditProfileModal = ({
     }
   };
 
+  const contactEmailValue = (formData?.contactEmail || "").trim();
+  const isContactEmailInvalid =
+    contactEmailValue !== "" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmailValue);
+
   const handleSave = () => {
-    if (formData) {
+    if (formData && !isContactEmailInvalid) {
       onSave(formData);
       onClose();
     }
@@ -506,6 +512,21 @@ export const EditProfileModal = ({
               />
             </Grid2>
           </Grid2>
+
+          <TextField
+            fullWidth
+            type="email"
+            label="Email de contacto"
+            value={formData.contactEmail || ""}
+            onChange={(e) => handleChange("contactEmail", e.target.value)}
+            placeholder="Ej: contacto@miambulancia.com"
+            error={isContactEmailInvalid}
+            helperText={
+              isContactEmailInvalid
+                ? "Ingresa un email válido"
+                : "Correo que verán los pacientes. Si lo dejas vacío se usa el de tu cuenta."
+            }
+          />
 
           {/* Campos de ubicación */}
           <Grid2 container spacing={2}>

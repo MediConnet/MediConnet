@@ -72,25 +72,6 @@ export const DashboardContent = ({ profile }: DashboardContentProps) => {
           </Grid2>
         </Grid2>
       </Paper>
-
-      <Paper
-        elevation={0}
-        sx={{
-          p: 3,
-          borderRadius: 3,
-          border: "1px solid",
-          borderColor: "grey.100",
-          mt: 3,
-        }}
-      >
-        <Typography variant="h6" fontWeight={600} mb={2}>
-          Información Adicional
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Aquí se podría añadir más información relevante para la ambulancia, como próximos eventos,
-          noticias del sector, etc.
-        </Typography>
-      </Paper>
     </Box>
   );
 };

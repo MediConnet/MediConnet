@@ -1,8 +1,8 @@
 import { httpClient, extractData } from '../../../shared/lib/http';
-import type { PaginatedResponse } from '../../../shared/types/pagination';
+import type { PaginatedResponse, PaginationMeta } from '../../../shared/types/pagination';
 import type { PharmacyProfile, WorkSchedule } from '../domain/pharmacy-profile.entity';
 import type { PharmacyBranch } from '../domain/pharmacy-branch.entity';
-import type { PharmacyReview } from '../domain/pharmacy-review.entity';
+import { isRemoteImageUrl } from '../../../shared/utils/image-compress';
 
 // ⭐ Interfaz para la respuesta del backend
 // ⚠️ Nota: El backend puede variar nombres de campos (snake_case/camelCase o nested chain).
@@ -18,11 +18,7 @@ type BackendPharmacyProfile = {
 
   profile_picture_url?: string | null;
   profilePictureUrl?: string | null;
-
-  ruc?: string;
   description?: string;
-  website_url?: string;
-  websiteUrl?: string;
   address?: string;
   status?: "draft" | "published" | "suspended" | string;
   whatsapp?: string;
@@ -74,6 +70,7 @@ type BackendPharmacyProfile = {
   };
 
   is_active?: boolean;
+  is_published?: boolean;
   isActive?: boolean;
   imageUrl?: string | null;
   preview_images?: string[];
@@ -131,9 +128,7 @@ const mapBackendToFrontend = (backend: BackendPharmacyProfile): PharmacyProfile 
     id: backend.id,
     commercialName,
     logoUrl: chainLogo || profilePicture || "",
-    ruc: backend.ruc || "",
     description: chainDescription || backend.description || "",
-    websiteUrl: backend.website_url ?? backend.websiteUrl ?? "",
     address: backend.address || "",
     status: (backend.status as any) || "draft",
     whatsapp: backend.whatsapp || "",
@@ -196,7 +191,7 @@ const mapBackendToFrontend = (backend: BackendPharmacyProfile): PharmacyProfile 
       totalReviews: stats.total_reviews ?? stats.totalReviews ?? 0,
       averageRating: stats.average_rating ?? stats.averageRating ?? 0,
     },
-    isActive: backend.is_active ?? backend.isActive ?? true,
+    isActive: backend.is_active ?? backend.isActive ?? backend.is_published ?? true,
     imageUrl: backend.imageUrl ?? null,
     previewImages: backend.preview_images ?? [],
   };
@@ -241,11 +236,6 @@ export const updatePharmacyProfileAPI = async (
   const backendPayload: any = {
     ...(payload.address && { address: payload.address }),
     ...(payload.whatsapp && { whatsapp: payload.whatsapp }),
-    ...(payload.websiteUrl && { website_url: payload.websiteUrl }),
-    ...(payload.ruc && { ruc: payload.ruc }),
-    ...(payload.status && { status: payload.status }),
-    ...(payload.isActive !== undefined && { is_active: payload.isActive }),
-    ...(payload.chainId && { chain_id: payload.chainId }),
     ...(payload.latitude !== undefined && { latitude: payload.latitude }),
     ...(payload.longitude !== undefined && { longitude: payload.longitude }),
     ...(payload.google_maps_url !== undefined && { google_maps_url: payload.google_maps_url || null }),
@@ -262,13 +252,13 @@ export const updatePharmacyProfileAPI = async (
   }
   
   // A. Banner y Galería de Vista Previa (Editables por todos)
-  if (payload.imageUrl !== undefined) backendPayload.imageUrl = payload.imageUrl;
+  if (payload.imageUrl && !isRemoteImageUrl(payload.imageUrl)) backendPayload.imageUrl = payload.imageUrl;
   if (payload.previewImages !== undefined) backendPayload.preview_images = payload.previewImages;
   
   // ⭐ Solo incluir full_name, profile_picture_url y description si NO es miembro de cadena
   if (!data.isChainMember) {
     if (payload.commercialName) backendPayload.full_name = payload.commercialName;
-    if (payload.logoUrl) backendPayload.profile_picture_url = payload.logoUrl; // base64 → Cloudinary en backend
+    if (payload.logoUrl && !isRemoteImageUrl(payload.logoUrl)) backendPayload.profile_picture_url = payload.logoUrl;
     if (payload.description) backendPayload.description = payload.description;
   }
   
@@ -331,16 +321,36 @@ export const deletePharmacyBranchAPI = async (id: string): Promise<void> => {
   await httpClient.delete(`/pharmacies/branches/${id}`);
 };
 
+export interface PharmacyReviewsRawResponse {
+  reviews: any[];
+  averageRating: number;
+  totalReviews: number;
+  pagination: PaginationMeta;
+}
+
 /**
  * API: Obtener reseñas de farmacia
  * Endpoint: GET /api/pharmacies/reviews
  */
 export const getPharmacyReviewsAPI = async (
   params?: { page?: number; limit?: number }
-): Promise<PaginatedResponse<PharmacyReview>> => {
-  const response = await httpClient.get<{ success: boolean; data: PaginatedResponse<PharmacyReview> }>(
+): Promise<PharmacyReviewsRawResponse> => {
+  const response = await httpClient.get<{ success: boolean; data: Partial<PharmacyReviewsRawResponse> }>(
     '/pharmacies/reviews',
     { params }
   );
-  return extractData(response);
+  const data = extractData(response);
+  const reviews = data?.reviews ?? [];
+  const totalReviews = data?.totalReviews ?? reviews.length;
+  return {
+    reviews,
+    averageRating: data?.averageRating ?? 0,
+    totalReviews,
+    pagination: data?.pagination ?? {
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 20,
+      total: totalReviews,
+      totalPages: 1,
+    },
+  };
 };

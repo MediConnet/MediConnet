@@ -20,6 +20,7 @@ import { useAdminNotificationsLayout } from "../hooks/useAdminNotificationsLayou
 import { DataTable, TableToolbar, TablePageLayout } from "../../../../shared/components/DataTable";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
+import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
 
 
 const SERVICE_ICONS: Record<string, React.ReactNode> = {
@@ -64,7 +65,7 @@ export const AdRequestsPage = () => {
       await refetch();
       feedback.showFeedback("success", FEEDBACK.SUCCESS.UPDATE.title, FEEDBACK.SUCCESS.UPDATE.message);
     } catch (e) {
-      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, FEEDBACK.ERROR.GENERIC.message);
+      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, getUserFriendlyMessage(e, { allowBackendMessage: true }));
     }
   };
 
@@ -76,7 +77,7 @@ export const AdRequestsPage = () => {
       setSelectedRequest(null);
       feedback.showFeedback("success", FEEDBACK.SUCCESS.UPDATE.title, FEEDBACK.SUCCESS.UPDATE.message);
     } catch (e) {
-      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, FEEDBACK.ERROR.GENERIC.message);
+      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, getUserFriendlyMessage(e, { allowBackendMessage: true }));
     }
   };
 

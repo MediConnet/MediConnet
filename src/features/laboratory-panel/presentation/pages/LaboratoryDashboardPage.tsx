@@ -12,6 +12,7 @@ import { ServicesSection } from "../components/ServicesSection";
 import { SettingsSection } from "../components/SettingsSection";
 import { StatsCards } from "../components/StatsCards";
 import { useLaboratoryDashboard } from "../hooks/useLaboratoryDashboard";
+import { FEATURES } from "../../../../shared/constants/features";
 
 type TabType = "dashboard" | "profile" | "ads" | "reviews" | "settings";
 
@@ -148,7 +149,7 @@ export const LaboratoryDashboardPage = () => {
         )}
         {currentTab === "ads" && <AdsSection />}
         {currentTab === "reviews" && <ReviewsSection />}
-        {currentTab === "settings" && <SettingsSection />}
+        {FEATURES.NOTIFICATION_PREFERENCES && currentTab === "settings" && <SettingsSection />}
       </div>
     </DashboardLayout>
   );

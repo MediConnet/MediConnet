@@ -105,7 +105,7 @@ export interface DoctorReview {
 
 export const getDoctorPanelReviewsAPI = async (
   params?: { page?: number; limit?: number }
-): Promise<PaginatedResponse<DoctorReview>> => {
+): Promise<PaginatedResponse<DoctorReview> & { averageRating?: number }> => {
   const response = await httpClient.get<{
     success: boolean;
     data: PaginatedResponse<DoctorReview>;
@@ -115,6 +115,7 @@ export const getDoctorPanelReviewsAPI = async (
   const reviews = Array.isArray(data?.data) ? (data.data as DoctorReview[]) : [];
 
   return {
+    averageRating: typeof data?.averageRating === 'number' ? data.averageRating : undefined,
     data: reviews,
     pagination: data?.pagination ?? {
       total: reviews.length,
@@ -241,8 +242,8 @@ export const getDoctorDashboardAPI = async (userId: string): Promise<DoctorDashb
     : (provider.specialty || provider.specialties || "Médico");
 
   return {
-    visits: backendData.totalAppointments || 0,
-    contacts: 0,
+    visits: provider.profile_views ?? 0,
+    contacts: provider.contact_clicks ?? 0,
     reviews: backendData.totalReviews || 0,
     rating: backendData.averageRating || 0,
     doctor: {
@@ -260,6 +261,7 @@ export const getDoctorDashboardAPI = async (userId: string): Promise<DoctorDashb
       isActive: provider.verification_status === 'APPROVED',
       profileStatus: provider.is_active ? 'published' : 'draft',
       paymentMethods: mapBackendPaymentsToFrontend(provider.payment_methods || []),
+      consultationDuration: provider.consultationDuration ?? undefined,
       workSchedule: mapBackendScheduleToFrontend(provider.schedules || []),
     },
     clinic: (backendData as any).clinic ? {
@@ -317,6 +319,7 @@ export const getDoctorProfileAPI = async (): Promise<DoctorDashboard> => {
       profileStatus: backendData.is_published ? 'published' : 'draft',
 
       paymentMethods: mapBackendPaymentsToFrontend(backendData.payment_methods || []),
+      consultationDuration: (backendData as any).consultation_duration ?? undefined,
       workSchedule: mapBackendScheduleToFrontend(backendData.schedules || []),
       imageUrl: (backendData as any).imageUrl || null,
       profile_picture_url: backendData.profile_picture_url || null,
@@ -354,6 +357,9 @@ export const updateDoctorProfileAPI = async (
   if (params.profileStatus !== undefined) backendPayload.is_published = params.profileStatus === 'published';
   if (params.specialties !== undefined && params.specialties.length > 0) {
     backendPayload.specialties = params.specialties;
+  }
+  if (params.consultationDuration !== undefined) {
+    backendPayload.consultationDuration = params.consultationDuration;
   }
   if (params.paymentMethods !== undefined) {
     backendPayload.payment_methods = mapFrontendPaymentsToBackend(params.paymentMethods);
@@ -431,6 +437,7 @@ export const updateDoctorProfileAPI = async (
       isActive: backendData.status === 'APPROVED',
       profileStatus: backendData.is_published ? 'published' : 'draft',
       paymentMethods: mapBackendPaymentsToFrontend(backendData.payment_methods || []),
+      consultationDuration: (backendData as any).consultation_duration ?? undefined,
       workSchedule: mapBackendScheduleToFrontend(backendData.schedules || []),
       imageUrl: (backendData as any).imageUrl || null,
       profile_picture_url: backendData.profile_picture_url || null,

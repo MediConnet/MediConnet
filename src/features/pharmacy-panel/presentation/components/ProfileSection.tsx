@@ -3,7 +3,6 @@ import {
   Description,
   Edit,
   LocationOn,
-  Public,
   Visibility,
   VisibilityOff,
 } from "@mui/icons-material";
@@ -22,6 +21,7 @@ import Grid2 from "@mui/material/Grid2";
 import { useState } from "react";
 import type { PharmacyProfile } from "../../domain/pharmacy-profile.entity";
 import { EditPharmacyModal } from "./EditPharmacyModal";
+import { useUpdatePharmacyProfile } from "../hooks/usePharmacyProfile";
 
 interface ProfileSectionProps {
   profile: PharmacyProfile;
@@ -30,6 +30,7 @@ interface ProfileSectionProps {
 
 export const ProfileSection = ({ profile, onUpdate }: ProfileSectionProps) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const { mutate: updateProfile, isPending } = useUpdatePharmacyProfile();
   
   // ⭐ Usar datos directamente del backend (ya vienen mapeados)
   const displayName = profile.isChainMember && profile.chainName 
@@ -310,40 +311,6 @@ export const ProfileSection = ({ profile, onUpdate }: ProfileSectionProps) => {
 
           <Divider />
 
-          {/* Website */}
-          {profile.websiteUrl && (
-            <>
-              <Box display="flex" gap={2}>
-                <Public sx={{ color: "text.secondary", mt: 0.5 }} />
-                <Box flex={1}>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    fontWeight={600}
-                  >
-                    Sitio Web
-                  </Typography>
-                  <Typography
-                    variant="body1"
-                    color="primary.main"
-                    mt={0.5}
-                    component="a"
-                    href={
-                      profile.websiteUrl.startsWith("http")
-                        ? profile.websiteUrl
-                        : `https://${profile.websiteUrl}`
-                    }
-                    target="_blank"
-                    rel="noopener"
-                    sx={{ textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
-                  >
-                    {profile.websiteUrl}
-                  </Typography>
-                </Box>
-              </Box>
-              <Divider />
-            </>
-          )}
           {/* Galería de Vista Previa */}
           {profile.previewImages && profile.previewImages.length > 0 && (
             <Box sx={{ mt: 1 }}>
@@ -524,23 +491,6 @@ export const ProfileSection = ({ profile, onUpdate }: ProfileSectionProps) => {
                   </Box>
                 )}
 
-                {/* Sitio Web */}
-                {profile.websiteUrl && (
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                    <Public sx={{ fontSize: 16, color: "text.secondary" }} />
-                    <Typography
-                      variant="caption"
-                      color="primary.main"
-                      sx={{
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {profile.websiteUrl}
-                    </Typography>
-                  </Box>
-                )}
               </Box>
 
               {/* Botón Ver Farmacia */}
@@ -593,9 +543,14 @@ export const ProfileSection = ({ profile, onUpdate }: ProfileSectionProps) => {
         open={isEditOpen}
         onClose={() => setIsEditOpen(false)}
         initialData={profile}
+        isSaving={isPending}
         onSave={(updatedFields) => {
-          const mergedProfile = { ...profile, ...updatedFields };
-          onUpdate(mergedProfile);
+          updateProfile(updatedFields, {
+            onSuccess: (updated) => {
+              onUpdate(updated);
+              setIsEditOpen(false);
+            },
+          });
         }}
       />
     </Box>

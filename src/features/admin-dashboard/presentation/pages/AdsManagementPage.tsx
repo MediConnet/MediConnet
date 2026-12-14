@@ -15,6 +15,8 @@ import { useAdminNotificationsLayout } from "../hooks/useAdminNotificationsLayou
 import { DataTable, TableToolbar, TablePageLayout } from "../../../../shared/components/DataTable";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 import { FEEDBACK } from "../../../../shared/constants/feedback-messages";
+import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
+import { compressImageToDataUrl, IMAGES_TOO_HEAVY_MESSAGE, isPayloadTooLargeError } from "../../../../shared/utils/image-compress";
 
 
 const STATUS_COLORS: Record<string, "warning" | "success" | "error" | "default"> = {
@@ -32,18 +34,9 @@ const TARGET_SCREENS = [
 ];
 const EMPTY_FORM: CreateAdminAdPayload = {
   badge_text: "", title: "", subtitle: "", action_text: "Ver más", image_url: "",
-  start_date: new Date().toISOString().split("T")[0], end_date: "",
+  start_date: new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" }), end_date: "",
   target_screen: "Home", target_id: "", bg_color_hex: "#FFFFFF", accent_color_hex: "#009688", priority_order: 5,
 };
-
-function toBase64(file: File): Promise<string> {
-  return new Promise((res, rej) => {
-    const reader = new FileReader();
-    reader.onload = () => res(reader.result as string);
-    reader.onerror = rej;
-    reader.readAsDataURL(file);
-  });
-}
 
 export const AdsManagementPage = () => {
   const headerProfile = useHeaderProfile();
@@ -80,8 +73,12 @@ export const AdsManagementPage = () => {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const base64 = await toBase64(file);
-    setForm((f) => ({ ...f, image_url: base64 }));
+    try {
+      const base64 = await compressImageToDataUrl(file, 1600);
+      setForm((f) => ({ ...f, image_url: base64 }));
+    } catch {
+      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, "No se pudo procesar la imagen.");
+    }
   };
 
   const handleSave = async () => {
@@ -100,7 +97,7 @@ export const AdsManagementPage = () => {
       }
       setDialogOpen(false);
     } catch (e: any) {
-      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, e.message || FEEDBACK.ERROR.GENERIC.message);
+      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, isPayloadTooLargeError(e) ? IMAGES_TOO_HEAVY_MESSAGE : getUserFriendlyMessage(e, { allowBackendMessage: true }));
     } finally {
       setSaving(false);
     }
@@ -112,7 +109,7 @@ export const AdsManagementPage = () => {
         await deleteAd(ad.id);
         feedback.showFeedback("success", FEEDBACK.SUCCESS.DELETE.title, FEEDBACK.SUCCESS.DELETE.message);
       } catch (e: any) {
-        feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, e.message || FEEDBACK.ERROR.GENERIC.message);
+        feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, isPayloadTooLargeError(e) ? IMAGES_TOO_HEAVY_MESSAGE : getUserFriendlyMessage(e, { allowBackendMessage: true }));
       }
     });
   };
@@ -122,7 +119,7 @@ export const AdsManagementPage = () => {
       await toggleAd(ad.id);
       feedback.showFeedback("success", FEEDBACK.SUCCESS.UPDATE.title, `Anuncio ${ad.isActive ? "desactivado" : "activado"}`);
     } catch (e: any) {
-      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, e.message || FEEDBACK.ERROR.GENERIC.message);
+      feedback.showFeedback("error", FEEDBACK.ERROR.GENERIC.title, isPayloadTooLargeError(e) ? IMAGES_TOO_HEAVY_MESSAGE : getUserFriendlyMessage(e, { allowBackendMessage: true }));
     }
   };
 

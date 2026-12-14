@@ -23,6 +23,9 @@ import {
 import Grid2 from "@mui/material/Grid2";
 import { useEffect, useState } from "react";
 import { DashboardLayout } from "../../../../shared/layouts/DashboardLayout";
+import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
+import { IMAGES_TOO_HEAVY_MESSAGE, isPayloadTooLargeError } from "../../../../shared/utils/image-compress";
 import type { AmbulanceProfile } from "../../domain/ambulance-profile.entity";
 import { EditProfileModal } from "../components/EditProfileModal";
 import { KPICard } from "../components/KPICard";
@@ -30,6 +33,7 @@ import { useAmbulanceProfile, useUpdateAmbulanceProfile } from "../hooks/useAmbu
 import { DashboardContent } from "../components/DashboardContent";
 import { useAmbulanceReviews } from "../hooks/useAmbulanceReviews";
 
+import { toWhatsAppNumber } from "../../../../shared/utils/whatsapp";
 const getInitials = (name: string) => {
   const cleaned = (name || "").trim();
   if (!cleaned) return "A";
@@ -77,10 +81,14 @@ export const AmbulanceDashboardPage = () => {
 
   const handleSaveChanges = async (updatedProfile: AmbulanceProfile) => {
     try {
-      await updateProfile(updatedProfile);
-      setProfile(updatedProfile);
+      const savedProfile = await updateProfile(updatedProfile);
+      setProfile(savedProfile);
     } catch (err) {
-      alert("Error al guardar cambios: " + ((err as any)?.response?.data?.message || (err as any).message || err));
+      logApiError("ambulance-profile", err);
+      const message = isPayloadTooLargeError(err)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(err, { allowBackendMessage: true });
+      useFeedbackStore.getState().showFeedback('error', 'Error', message);
     }
   };
 
@@ -367,7 +375,7 @@ export const AmbulanceDashboardPage = () => {
                       Email de contacto
                     </Typography>
                     <Typography variant="body1" fontWeight={500} mt={0.5}>
-                      ambulancia@medicones.com
+                      {profile.contactEmail || "No especificado"}
                     </Typography>
                   </Grid2>
                   <Grid2 size={{ xs: 12, md: 6 }}>
@@ -415,7 +423,7 @@ export const AmbulanceDashboardPage = () => {
                     <Button
                       variant="outlined"
                       startIcon={<WhatsApp />}
-                      href={`https://wa.me/${profile.whatsappContact.replace(/[^0-9]/g, "")}`}
+                      href={`https://wa.me/${toWhatsAppNumber(profile.whatsappContact) ?? ""}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       color="success"

@@ -13,7 +13,8 @@ export class SupplyRepository {
   }
 
   async getSupplyReviews(supplyStoreId: string): Promise<Review[]> {
-    return await getSupplyReviewsAPI(supplyStoreId);
+    const result = await getSupplyReviewsAPI(supplyStoreId);
+    return result.data;
   }
 
   async createReview(params: { supplyStoreId: string; rating: number; comment?: string }): Promise<Review> {

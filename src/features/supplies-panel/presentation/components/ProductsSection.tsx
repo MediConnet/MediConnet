@@ -40,6 +40,12 @@ import {
 } from "../../infrastructure/products.api";
 import type { Product } from "../../domain/Product.entity";
 import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
+import {
+  compressImageToDataUrl,
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+  MAX_ORIGINAL_IMAGE_BYTES,
+} from "../../../../shared/utils/image-compress";
 import { useAuthStore } from "../../../../app/store/auth.store";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
 
@@ -151,13 +157,16 @@ export const ProductsSection = () => {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setImagePreview(result);
-        setFormData({ ...formData, image: result });
-      };
-      reader.readAsDataURL(file);
+      if (file.size > MAX_ORIGINAL_IMAGE_BYTES) {
+        feedback.showFeedback('error', 'Error', 'La imagen es demasiado grande.');
+        return;
+      }
+      compressImageToDataUrl(file, 1000)
+        .then((result) => {
+          setImagePreview(result);
+          setFormData((prev) => ({ ...prev, image: result }));
+        })
+        .catch(() => feedback.showFeedback('error', 'Error', 'No se pudo procesar la imagen.'));
     }
   };
 
@@ -170,44 +179,23 @@ export const ProductsSection = () => {
 
       let updatedProducts: Product[];
 
-      try {
-        if (editingProduct) {
-          const updated = await updateProductAPI(editingProduct.id, formData);
-          updatedProducts = products.map(p => p.id === updated.id ? updated : p);
-          feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
-        } else {
-          const created = await createProductAPI(formData);
-          updatedProducts = [...products, created];
-          feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
-        }
-      } catch (backendError) {
-        console.warn('Backend no disponible, guardando en localStorage');
-        if (editingProduct) {
-          updatedProducts = products.map(p => 
-            p.id === editingProduct.id ? { ...p, ...formData } : p
-          );
-        } else {
-          const newProduct: Product = {
-            id: `local-${Date.now()}`,
-            name: formData.name || '',
-            description: formData.description || '',
-            category: formData.category || 'Movilidad',
-            price: formData.price || 0,
-            stock: formData.stock || 0,
-            isActive: formData.isActive !== false,
-            image: formData.image || '',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          };
-          updatedProducts = [...products, newProduct];
-        }
+      if (editingProduct) {
+        const updated = await updateProductAPI(editingProduct.id, formData);
+        updatedProducts = products.map(p => p.id === updated.id ? updated : p);
+        feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
+      } else {
+        const created = await createProductAPI(formData);
+        updatedProducts = [...products, created];
+        feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
       }
 
       setProducts(updatedProducts);
       handleCloseModal();
     } catch (err: any) {
       console.error('Error saving product:', err);
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      feedback.showFeedback('error', 'Error', isPayloadTooLargeError(err)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(err, { allowBackendMessage: true }));
     } finally {
       setSaving(false);
     }
@@ -219,18 +207,14 @@ export const ProductsSection = () => {
       try {
         setError(null);
         
-        try {
-          await deleteProductAPI(productId);
-        } catch (backendError) {
-          throw backendError;
-        }
+        await deleteProductAPI(productId);
         
         const updatedProducts = products.filter(p => p.id !== productId);
         setProducts(updatedProducts);
         feedback.showFeedback('success', 'Registro eliminado', 'La acción se completó correctamente.');
       } catch (err: any) {
         console.error('Error deleting product:', err);
-        feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+        feedback.showFeedback('error', 'Error', getUserFriendlyMessage(err, { allowBackendMessage: true }));
       }
     });
   };

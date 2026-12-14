@@ -53,6 +53,12 @@ import { useUpdateDoctorProfile } from "../hooks/useUpdateDoctorProfile";
 import { PAYMENT_METHOD_BACKEND, PROFILE_STATUS_LABELS } from "../../../shared/config/domain.constants";
 import { useSpecialties } from "../../auth/presentation/hooks/useSpecialties";
 import { ImageCropperModal } from "../../../shared/components/ImageCropperModal";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
+import {
+  compressImageToDataUrl,
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+} from "../../../shared/utils/image-compress";
 
 interface ProfileSectionProps {
   data: DoctorDashboard;
@@ -348,8 +354,9 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
         }
         feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
       }
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    } catch (error) {
+      logApiError('doctor-profile', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     }
   };
 
@@ -507,8 +514,11 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
       }
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
     } catch (error: any) {
-      console.error('Error al guardar el perfil:', error);
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError('doctor-profile', error);
+      const message = isPayloadTooLargeError(error)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(error, { allowBackendMessage: true });
+      feedback.showFeedback('error', 'Error', message);
     }
   };
 
@@ -583,13 +593,15 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
       feedback.showFeedback('error', 'Archivo muy grande', 'La imagen debe ser menor a 10MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setCropperSrc(reader.result as string);
-      setCropperMode("avatar");
-      setCropperOpen(true);
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, 800)
+      .then((dataUrl) => {
+        setCropperSrc(dataUrl);
+        setCropperMode("avatar");
+        setCropperOpen(true);
+      })
+      .catch(() => {
+        feedback.showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
+      });
   };
 
   const handleGalleryFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -608,13 +620,15 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
       feedback.showFeedback('error', 'Límite alcanzado', 'Has alcanzado el límite de 10 imágenes de vista previa.');
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setCropperSrc(reader.result as string);
-      setCropperMode("gallery");
-      setCropperOpen(true);
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, 1600)
+      .then((dataUrl) => {
+        setCropperSrc(dataUrl);
+        setCropperMode("gallery");
+        setCropperOpen(true);
+      })
+      .catch(() => {
+        feedback.showFeedback('error', 'Error', 'No se pudo procesar la imagen.');
+      });
   };
 
   const handleCropComplete = (croppedBase64: string) => {
@@ -1660,8 +1674,11 @@ export const ProfileSection = ({ data, onUpdate }: ProfileSectionProps) => {
                     }
                     feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
                   } catch (error: any) {
-                    console.error('Error al guardar imágenes:', error);
-                    feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+                    logApiError('doctor-profile-images', error);
+                    const message = isPayloadTooLargeError(error)
+                      ? IMAGES_TOO_HEAVY_MESSAGE
+                      : getUserFriendlyMessage(error, { allowBackendMessage: true });
+                    feedback.showFeedback('error', 'Error', message);
                   } finally {
                     setSavingImages(false);
                   }

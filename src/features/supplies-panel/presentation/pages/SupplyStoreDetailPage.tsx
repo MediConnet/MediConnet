@@ -7,8 +7,10 @@ import { ReviewForm } from '../components/ReviewForm';
 import { ReviewItem } from '../components/ReviewItem';
 import { Footer } from '../../../../shared/components/Footer';
 import { useFeedbackStore } from '../../../../app/store/feedback.store';
+import { getUserFriendlyMessage } from '../../../../shared/lib/api-error';
 import { FEATURES } from '../../../../shared/constants/features';
 
+import { toWhatsAppNumber } from "../../../../shared/utils/whatsapp";
 export const SupplyStoreDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -16,7 +18,7 @@ export const SupplyStoreDetailPage = () => {
   
   const feedback = useFeedbackStore();
   const { data: supplyStore, isLoading: isLoadingSupply } = useSupply(id || '');
-  const { data: reviews = [] } = useSupplyReviews(id || '');
+  const { data: reviews = [] } = useSupplyReviews(supplyStore?.branchId || '');
   const createReviewMutation = useCreateReview();
 
   // Calcular rating promedio
@@ -27,26 +29,26 @@ export const SupplyStoreDetailPage = () => {
   }, [reviews]);
 
   const handleCreateReview = async (reviewData: { rating: number; comment?: string }) => {
-    if (!id) {
-      console.error('No hay ID de tienda');
+    if (!supplyStore?.branchId) {
+      console.error('No hay sucursal de la tienda');
       return;
     }
     try {
       await createReviewMutation.mutateAsync({
-        supplyStoreId: id,
+        supplyStoreId: supplyStore.branchId,
         rating: reviewData.rating,
         comment: reviewData.comment,
       });
       setShowReviewForm(false);
     } catch (error) {
       console.error('Error al crear reseña:', error);
-      feedback.showFeedback('error', 'Error', 'No fue posible publicar la reseña. Por favor, intenta de nuevo.');
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     }
   };
 
   const handleWhatsApp = () => {
     const message = encodeURIComponent(`Hola, me interesa información sobre ${supplyStore?.name}`);
-    window.open(`https://wa.me/${supplyStore?.phone.replace('+', '')}?text=${message}`, '_blank');
+    window.open(`https://wa.me/${toWhatsAppNumber(supplyStore?.phone) ?? ''}?text=${message}`, '_blank');
   };
 
   if (isLoadingSupply) {

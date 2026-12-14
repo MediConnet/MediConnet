@@ -14,6 +14,7 @@ import { useState, useEffect } from 'react';
 import { getDoctorBankAccountAPI, updateDoctorBankAccountAPI, type BankAccountData } from '../../infrastructure/payments.api';
 import { BankAccountModal } from '../../../../shared/components/BankAccountModal';
 import { useFeedbackStore } from '../../../../app/store/feedback.store';
+import { getUserFriendlyMessage, logApiError } from '../../../../shared/lib/api-error';
 import { useAuthStore } from '../../../../app/store/auth.store';
 
 export const DoctorBankAccountSection = () => {
@@ -43,8 +44,9 @@ export const DoctorBankAccountSection = () => {
       setBankAccount(updated);
       setDialogOpen(false);
       feedback.showFeedback('success', 'Cambios guardados', 'Tu cuenta bancaria fue actualizada correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación. Intenta de nuevo.');
+    } catch (error) {
+      logApiError('doctor-bank-account', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     } finally {
       setSaving(false);
     }

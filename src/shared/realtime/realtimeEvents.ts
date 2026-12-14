@@ -2,7 +2,6 @@ export type RealtimeEventName =
   | "appointment:created"
   | "appointment:updated"
   | "review:new"
-  | "order:updated"
   | "notification:new"
   | "connected"
   | "disconnected"

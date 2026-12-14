@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../../../../app/store/auth.store";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
 import {
   getAestheticServicesAPI,
   createAestheticServiceAPI,
@@ -40,8 +41,8 @@ export const useAestheticServices = () => {
       feedback.showFeedback("success", "Operación completada", "Tratamiento creado exitosamente.");
     },
     onError: (err: any) => {
-      console.error("Error al crear tratamiento:", err);
-      feedback.showFeedback("error", "Error", "No fue posible registrar el tratamiento.");
+      logApiError("aesthetic-services", err);
+      feedback.showFeedback("error", "Error", getUserFriendlyMessage(err, { allowBackendMessage: true }));
     },
   });
 
@@ -85,8 +86,8 @@ export const useAestheticServices = () => {
           context.previousData
         );
       }
-      console.error("Error al actualizar tratamiento:", err);
-      feedback.showFeedback("error", "Error", "No fue posible actualizar el tratamiento.");
+      logApiError("aesthetic-services", err);
+      feedback.showFeedback("error", "Error", getUserFriendlyMessage(err, { allowBackendMessage: true }));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["aesthetic", "services"] });
@@ -101,8 +102,8 @@ export const useAestheticServices = () => {
       feedback.showFeedback("success", "Registro eliminado", "Tratamiento eliminado correctamente.");
     },
     onError: (err: any) => {
-      console.error("Error al eliminar tratamiento:", err);
-      feedback.showFeedback("error", "Error", "No fue posible eliminar el tratamiento.");
+      logApiError("aesthetic-services", err);
+      feedback.showFeedback("error", "Error", getUserFriendlyMessage(err, { allowBackendMessage: true }));
     },
   });
 

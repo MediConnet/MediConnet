@@ -56,8 +56,8 @@ export const getSupplyDashboardAPI = async (_userId: string): Promise<SupplyDash
     }
 
     return {
-      visits: 0, // backend pendiente (analytics)
-      contacts: 0, // backend pendiente
+      visits: Number(profile?.visits ?? 0),
+      contacts: Number(profile?.contacts ?? 0),
       reviews,
       rating,
       supply: {
@@ -72,7 +72,7 @@ export const getSupplyDashboardAPI = async (_userId: string): Promise<SupplyDash
         profile_picture_url: profile?.profile_picture_url ?? null,
         imageUrl: profile?.imageUrl ?? null,
         preview_images: profile?.preview_images ?? [],
-        workSchedule: [],
+        workSchedule: Array.isArray(profile?.workSchedule) ? profile.workSchedule : [],
         isActive: profile?.isActive !== false,
       },
       reviewsList,

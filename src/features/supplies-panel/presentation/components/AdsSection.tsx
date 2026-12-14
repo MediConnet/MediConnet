@@ -13,6 +13,11 @@ import {
   type CreateAdParams,
 } from "../../../../shared/api/ads.api";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
+import {
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+} from "../../../../shared/utils/image-compress";
 import { AdsEmptyState } from "../../../../shared/components/AdsEmptyState";
 import { CreateAdModal } from "../../../../shared/components/modals/CreateAdModal";
 import { PromotionalBanner } from "../../../../shared/components/PromotionalBanner";
@@ -78,7 +83,9 @@ export const AdsSection = () => {
       await refetch();
     } catch (error) {
       console.error("Error creating request:", error);
-      feedback.showFeedback('error', 'Error', 'Hubo un error al enviar la solicitud. Inténtalo de nuevo.');
+      feedback.showFeedback('error', 'Error', isPayloadTooLargeError(error)
+        ? IMAGES_TOO_HEAVY_MESSAGE
+        : getUserFriendlyMessage(error, { allowBackendMessage: true }));
     } finally {
       setIsCreating(false);
     }

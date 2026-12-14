@@ -16,6 +16,11 @@ import { useFormik } from "formik";
 import { useRef, useState } from "react";
 import * as Yup from "yup";
 import { getUserFriendlyMessage } from "../../lib/api-error";
+import {
+  compressImageToDataUrl,
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+} from "../../utils/image-compress";
 import { ImageCropperModal } from "../ImageCropperModal";
 
 const AD_IMAGE_ASPECT_RATIO = 2; // 800x400 — igual que las imágenes de vista previa del perfil
@@ -149,7 +154,11 @@ export const CreateAdModal = ({
         setImageBase64(null);
         onClose();
       } catch (err: any) {
-        setError(getUserFriendlyMessage(err, { fallback: "No fue posible crear el anuncio." }));
+        setError(
+          isPayloadTooLargeError(err)
+            ? IMAGES_TOO_HEAVY_MESSAGE
+            : getUserFriendlyMessage(err, { fallback: "No fue posible crear el anuncio.", allowBackendMessage: true }),
+        );
       } finally {
         setIsSubmitting(false);
       }
@@ -167,12 +176,12 @@ export const CreateAdModal = ({
       setError("La imagen debe ser menor a 5MB");
       return;
     }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setCropperSrc(reader.result as string);
-      setCropperOpen(true);
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, 1600)
+      .then((result) => {
+        setCropperSrc(result);
+        setCropperOpen(true);
+      })
+      .catch(() => setError("No se pudo procesar la imagen"));
   };
 
   const handleCropComplete = (croppedBase64: string) => {

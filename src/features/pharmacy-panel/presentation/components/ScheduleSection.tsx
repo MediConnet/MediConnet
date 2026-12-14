@@ -17,7 +17,6 @@ import { useState } from "react";
 import type { PharmacyProfile, WorkSchedule } from "../../domain/pharmacy-profile.entity";
 import { EditScheduleModal } from "./EditScheduleModal";
 import { useUpdatePharmacyProfile } from "../hooks/usePharmacyProfile";
-import { useFeedbackStore } from "../../../../app/store/feedback.store";
 
 interface ScheduleSectionProps {
   profile: PharmacyProfile;
@@ -36,18 +35,18 @@ const DAYS_LABELS: Record<string, string> = {
 
 export const ScheduleSection = ({ profile, onUpdate }: ScheduleSectionProps) => {
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const feedback = useFeedbackStore();
-  const { mutateAsync: updateProfile, isPending } = useUpdatePharmacyProfile();
+  const { mutate: updateProfile, isPending } = useUpdatePharmacyProfile();
 
-  const handleSave = async (updatedSchedule: WorkSchedule[]) => {
-    try {
-      const updated = await updateProfile({ ...profile, schedule: updatedSchedule });
-      onUpdate(updated);
-      setIsEditOpen(false);
-      feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
-    } catch {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
-    }
+  const handleSave = (updatedSchedule: WorkSchedule[]) => {
+    updateProfile(
+      { schedule: updatedSchedule },
+      {
+        onSuccess: (updated) => {
+          onUpdate(updated);
+          setIsEditOpen(false);
+        },
+      },
+    );
   };
 
   return (

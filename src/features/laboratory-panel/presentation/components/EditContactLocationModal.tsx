@@ -21,6 +21,7 @@ import {
   parseCoordinate,
 } from "../../../../shared/lib/parseCoordinate";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
 
 interface EditContactLocationModalProps {
   open: boolean;
@@ -102,8 +103,8 @@ export const EditContactLocationModal = ({
       onSave(updatedData);
       onClose();
     } catch (e) {
-      console.error("Error guardando contacto/ubicación laboratorio:", e);
-      feedback.showFeedback('error', 'Error', 'No se pudieron guardar los datos de contacto y ubicación.');
+      logApiError("laboratory-contact", e);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(e, { allowBackendMessage: true }));
     }
   };
 

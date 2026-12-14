@@ -3,6 +3,7 @@ import { Save, CloudUpload, LocationOn, CameraAlt, LocalHospital } from "@mui/ic
 import { useState, useEffect, useRef } from "react";
 import type { ClinicProfile } from "../types/clinic.entity";
 import { useClinicProfile, useUpdateClinicProfile } from "../hooks/useClinicProfile";
+import { useQueryClient } from "@tanstack/react-query";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { uploadClinicLogoAPI } from "../api/clinic.api";
@@ -14,6 +15,12 @@ import {
 } from "../../../shared/lib/parseCoordinate";
 import { useSpecialties } from "../../auth/presentation/hooks/useSpecialties";
 import { useFeedbackStore } from "../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../shared/lib/api-error";
+import {
+  compressImageToDataUrl,
+  IMAGES_TOO_HEAVY_MESSAGE,
+  isPayloadTooLargeError,
+} from "../../../shared/utils/image-compress";
 
 interface ProfileSectionProps {
   clinicId: string;
@@ -47,6 +54,7 @@ export const ProfileSection = ({ clinicId: _clinicId }: ProfileSectionProps) => 
   const { mutateAsync: updateProfile } = useUpdateClinicProfile();
   const { data: specialties = [] } = useSpecialties();
   const feedback = useFeedbackStore();
+  const queryClient = useQueryClient();
   const [selectedSpecialties, setSelectedSpecialties] = useState<string[]>([]);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -64,55 +72,6 @@ export const ProfileSection = ({ clinicId: _clinicId }: ProfileSectionProps) => 
     fileInputRef.current?.click();
   };
 
-  const compressAndResizeImage = (
-    file: File,
-    maxWidth: number = 800,
-    maxHeight: number = 800,
-    quality: number = 0.8
-  ): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > maxWidth) {
-              height = (height * maxWidth) / width;
-              width = maxWidth;
-            }
-          } else {
-            if (height > maxHeight) {
-              width = (width * maxHeight) / height;
-              height = maxHeight;
-            }
-          }
-
-          const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-
-          if (!ctx) {
-            reject(new Error("No se pudo obtener el contexto del canvas"));
-            return;
-          }
-
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const base64String = canvas.toDataURL("image/jpeg", quality);
-          resolve(base64String);
-        };
-        img.onerror = () => reject(new Error("Error al cargar la imagen"));
-        img.src = e.target?.result as string;
-      };
-      reader.onerror = () => reject(new Error("Error al leer el archivo"));
-      reader.readAsDataURL(file);
-    });
-  };
-
   const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -128,15 +87,19 @@ export const ProfileSection = ({ clinicId: _clinicId }: ProfileSectionProps) => 
       }
 
       try {
-        const base64String = await compressAndResizeImage(file, 800, 800, 0.8);
+        const base64String = await compressImageToDataUrl(file, 800);
 
         setLogoPreview(base64String);
 
         await uploadClinicLogoAPI(base64String);
+        queryClient.invalidateQueries({ queryKey: ['clinics'] });
         feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
       } catch (error) {
-        console.error("Error procesando logo:", error);
-        feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+        logApiError("clinic-logo", error);
+        const message = isPayloadTooLargeError(error)
+          ? IMAGES_TOO_HEAVY_MESSAGE
+          : getUserFriendlyMessage(error, { allowBackendMessage: true });
+        feedback.showFeedback('error', 'Error', message);
         setLogoPreview(profile?.logoUrl || null);
       }
     }

@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { LaboratoryDashboard } from "../../domain/LaboratoryDashboard.entity";
 import { EditContactLocationModal } from "./EditContactLocationModal";
 
+import { toWhatsAppNumber } from "../../../../shared/utils/whatsapp";
 interface LaboratoryContactLocationSectionProps {
   data: LaboratoryDashboard;
   onUpdate: (updatedData: LaboratoryDashboard) => void;
@@ -23,7 +24,8 @@ export const LaboratoryContactLocationSection = ({
   const [isEditOpen, setIsEditOpen] = useState(false);
 
   const handleWhatsAppClick = () => {
-    const phoneNumber = data.laboratory.whatsapp.replace(/\s+/g, "").replace("+", "");
+    const phoneNumber = toWhatsAppNumber(data.laboratory.whatsapp);
+    if (!phoneNumber) return;
     window.open(`https://wa.me/${phoneNumber}`, "_blank");
   };
 

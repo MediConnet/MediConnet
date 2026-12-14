@@ -15,6 +15,7 @@ import { useState, useEffect, useRef } from "react";
 import { useReceptionMessages } from "../hooks/useReceptionMessages";
 import { useClinicAssociatedDoctor } from "../hooks/useClinicAssociatedDoctor";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
 import { ensureArray } from "../../infrastructure/clinic-associated-list.utils";
 import type { ReceptionMessage } from "../../domain/ClinicAssociatedDoctor.entity";
 
@@ -51,8 +52,8 @@ export const ClinicReceptionMessages = () => {
       setMessageText("");
       feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
     } catch (error) {
-      console.error("Error enviando mensaje:", error);
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      logApiError('doctor-reception-messages', error);
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     }
   };
 

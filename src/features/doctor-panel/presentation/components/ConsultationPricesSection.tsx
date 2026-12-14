@@ -24,6 +24,7 @@ import {
   DialogActions,
 } from "@mui/material";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
 import { DataGrid, type GridColDef, type GridPaginationModel } from "@mui/x-data-grid";
 import { Add, Edit, Delete, AttachMoney } from "@mui/icons-material";
 import { useState } from "react";
@@ -149,8 +150,8 @@ export const ConsultationPricesSection = ({ specialties }: Props) => {
         await deleteConsultationPrice(id);
         feedback.showFeedback("success", "Registro eliminado", "Tipo de consulta eliminado correctamente.");
       } catch (error) {
-        console.error("Error al eliminar:", error);
-        feedback.showFeedback("error", "Error", "Error al eliminar. Intenta nuevamente.");
+        logApiError('doctor-consultation-prices', error);
+        feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
       }
     });
   };

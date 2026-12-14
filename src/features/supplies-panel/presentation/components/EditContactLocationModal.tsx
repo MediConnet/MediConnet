@@ -20,6 +20,7 @@ import {
   parseCoordinate,
 } from "../../../../shared/lib/parseCoordinate";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage } from "../../../../shared/lib/api-error";
 
 interface EditContactLocationModalProps {
   open: boolean;
@@ -86,7 +87,7 @@ export const EditContactLocationModal = ({
       feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
     } catch (error: any) {
       console.error("Error updating supply contact location:", error);
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     }
   };
 

@@ -18,6 +18,7 @@ import type { LaboratoryDashboard, WorkSchedule } from "../../domain/LaboratoryD
 import { EditScheduleModal } from "./EditScheduleModal";
 import { updateLaboratoryProfileAPI } from "../../infrastructure/laboratories.repository";
 import { useFeedbackStore } from "../../../../app/store/feedback.store";
+import { getUserFriendlyMessage, logApiError } from "../../../../shared/lib/api-error";
 
 interface LaboratoryScheduleSectionProps {
   data: LaboratoryDashboard;
@@ -159,19 +160,17 @@ export const LaboratoryScheduleSection = ({
               })),
             });
             feedback.showFeedback('success', 'Cambios guardados', 'La información fue actualizada correctamente.');
+            onUpdate({
+              ...data,
+              laboratory: {
+                ...data.laboratory,
+                workSchedule: updatedSchedule,
+              },
+            });
           } catch (e) {
-            console.error("Error guardando horarios laboratorio:", e);
-            feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+            logApiError("laboratory-schedule", e);
+            feedback.showFeedback('error', 'Error', getUserFriendlyMessage(e, { allowBackendMessage: true }));
           }
-
-          const updatedData = {
-            ...data,
-            laboratory: {
-              ...data.laboratory,
-              workSchedule: updatedSchedule,
-            },
-          };
-          onUpdate(updatedData);
         }}
       />
     </Box>

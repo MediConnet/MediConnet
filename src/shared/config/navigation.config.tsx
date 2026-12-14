@@ -25,6 +25,7 @@ import {
   Timeline,
 } from "@mui/icons-material";
 import { normalizeProviderType } from "../lib/normalizeProviderType";
+import { FEATURES } from "../constants/features";
 
 export type UserRole =
   | "ADMIN"
@@ -206,11 +207,15 @@ export const AMBULANCE_MENU: MenuItem[] = [
     label: "Reseñas",
     path: "/provider/ambulance/reviews",
   },
-  {
-    icon: <Settings />,
-    label: "Configuración",
-    path: "/provider/ambulance/settings",
-  },
+  ...(FEATURES.NOTIFICATION_PREFERENCES
+    ? [
+        {
+          icon: <Settings />,
+          label: "Configuración",
+          path: "/provider/ambulance/settings",
+        },
+      ]
+    : []),
 ];
 
 // --- 4. MENÚ FARMACIA (Tabs) ---
@@ -240,11 +245,15 @@ export const PHARMACY_MENU: MenuItem[] = [
     label: "Reseñas",
     path: "/provider/pharmacy/reviews",
   },
-  {
-    icon: <Settings />,
-    label: "Configuración",
-    path: "/provider/pharmacy/settings",
-  },
+  ...(FEATURES.NOTIFICATION_PREFERENCES
+    ? [
+        {
+          icon: <Settings />,
+          label: "Configuración",
+          path: "/provider/pharmacy/settings",
+        },
+      ]
+    : []),
 ];
 
 // --- 5. MENÚ LABORATORIO ---
@@ -269,11 +278,15 @@ export const LAB_MENU: MenuItem[] = [
     label: "Reseñas",
     path: "/laboratory/dashboard?tab=reviews",
   },
-  {
-    icon: <Settings />,
-    label: "Configuración",
-    path: "/laboratory/dashboard?tab=settings",
-  },
+  ...(FEATURES.NOTIFICATION_PREFERENCES
+    ? [
+        {
+          icon: <Settings />,
+          label: "Configuración",
+          path: "/laboratory/dashboard?tab=settings",
+        },
+      ]
+    : []),
 ];
 
 // --- 6. MENÚ INSUMOS MÉDICOS ---
@@ -303,11 +316,15 @@ export const SUPPLIES_MENU: MenuItem[] = [
     label: "Productos",
     path: "/supply/dashboard?tab=products",
   },
-  {
-    icon: <Settings />,
-    label: "Configuración",
-    path: "/supply/dashboard?tab=settings",
-  },
+  ...(FEATURES.NOTIFICATION_PREFERENCES
+    ? [
+        {
+          icon: <Settings />,
+          label: "Configuración",
+          path: "/supply/dashboard?tab=settings",
+        },
+      ]
+    : []),
 ];
 
 // --- 7. MENÚ CLÍNICA ---

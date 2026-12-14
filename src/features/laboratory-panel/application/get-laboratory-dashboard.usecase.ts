@@ -28,7 +28,7 @@ export const getLaboratoryDashboardUseCase = async (userId: string) => {
   const [dashboard, profile, examsResp] = await Promise.all([
     getLaboratoryDashboardAPI(userId),
     getLaboratoryProfileAPI(),
-    getLaboratoryExamsAPI().catch(() => ({ exams: [] })), // backend might not have exams yet
+    getLaboratoryExamsAPI().catch(() => []), // backend might not have exams yet
   ]);
 
   const workSchedule = buildFullWeekSchedule(profile.schedules || []);
@@ -39,9 +39,15 @@ export const getLaboratoryDashboardUseCase = async (userId: string) => {
       ...dashboard.laboratory,
       name: profile.full_name || dashboard.laboratory.name,
       description: profile.description ?? dashboard.laboratory.description,
-      logoUrl: profile.logo_url ?? dashboard.laboratory.logoUrl,
+      logoUrl: profile.profile_picture_url || profile.logo_url || dashboard.laboratory.logoUrl,
+      imageUrl: profile.imageUrl ?? dashboard.laboratory.imageUrl ?? null,
+      previewImages: profile.preview_images ?? dashboard.laboratory.previewImages ?? [],
       address: profile.address ?? dashboard.laboratory.address,
       whatsapp: profile.whatsapp ?? dashboard.laboratory.whatsapp,
+      phone: profile.phone ?? dashboard.laboratory.phone ?? null,
+      google_maps_url: profile.google_maps_url ?? dashboard.laboratory.google_maps_url ?? null,
+      is_published: profile.is_published,
+      isActive: profile.is_published,
       workSchedule,
       location:
         profile.latitude != null && profile.longitude != null
@@ -51,7 +57,7 @@ export const getLaboratoryDashboardUseCase = async (userId: string) => {
               address: profile.address,
             }
           : dashboard.laboratory.location,
-      studies: (examsResp.exams || []).map((e) => ({
+      studies: (examsResp || []).map((e) => ({
         id: e.id,
         name: e.name,
         preparation: e.preparation || "",

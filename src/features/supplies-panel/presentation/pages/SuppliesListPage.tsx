@@ -6,7 +6,7 @@ import { useSupplies } from '../hooks/useSupply';
 import { Footer } from '../../../../shared/components/Footer';
 
 export const SuppliesListPage = () => {
-  const { data: supplies, isLoading } = useSupplies();
+  const { supplies, loading: isLoading } = useSupplies();
 
   if (isLoading) {
     return (

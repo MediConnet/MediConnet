@@ -78,7 +78,7 @@ export const ReviewsSection = () => {
                   </div>
                 </div>
                 <span className="text-xs text-gray-500">
-                  {new Date(review.createdAt || review.date).toLocaleDateString('es-MX')}
+                  {new Date(review.createdAt).toLocaleDateString('es-MX')}
                 </span>
               </div>
               {review.comment && (

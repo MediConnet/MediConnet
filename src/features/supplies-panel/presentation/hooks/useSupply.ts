@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedbackStore } from '../../../../app/store/feedback.store';
+import { getUserFriendlyMessage } from '../../../../shared/lib/api-error';
 import { getSuppliesUseCase } from '../../application/get-supplies.usecase';
 import { getSupplyUseCase } from '../../application/get-supply.usecase';
 import { getSupplyReviewsUseCase } from '../../application/get-supply-reviews.usecase';
@@ -101,8 +102,8 @@ export const useCreateReview = () => {
       queryClient.refetchQueries({ queryKey: ['supply-reviews', variables.supplyStoreId] });
       feedback.showFeedback('success', 'Operación completada', 'La información se guardó correctamente.');
     },
-    onError: () => {
-      feedback.showFeedback('error', 'Error', 'No fue posible completar la operación.');
+    onError: (error) => {
+      feedback.showFeedback('error', 'Error', getUserFriendlyMessage(error, { allowBackendMessage: true }));
     },
   });
 };

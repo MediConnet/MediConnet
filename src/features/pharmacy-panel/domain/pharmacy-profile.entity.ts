@@ -16,9 +16,7 @@ export interface PharmacyProfile {
   id: string;
   commercialName: string; // Mapea desde full_name del backend
   logoUrl: string; // Mapea desde profile_picture_url o chainLogo del backend
-  ruc: string;
   description: string; // Mapea desde description o chainDescription del backend
-  websiteUrl: string;
   address: string; // Dirección principal
   status: "draft" | "published" | "suspended"; // Estado del perfil
   whatsapp: string; // Número de WhatsApp
