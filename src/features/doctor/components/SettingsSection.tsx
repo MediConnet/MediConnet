@@ -31,6 +31,7 @@ import {
   getDoctorBlockedSlotsAPI,
   type BlockedSlot,
 } from "../api/doctors.api";
+import { toLocalYmd } from "../../../shared/utils/local-date";
 
 export const SettingsSection = () => {
   const authStore = useAuthStore();
@@ -466,6 +467,7 @@ export const SettingsSection = () => {
               label="Fecha a bloquear"
               value={newBlockedDate}
               onChange={(e) => setNewBlockedDate(e.target.value)}
+              inputProps={{ min: toLocalYmd() }}
               InputLabelProps={{ shrink: true }}
               sx={{ flex: 1 }}
             />
@@ -483,27 +485,53 @@ export const SettingsSection = () => {
               Cargando bloqueos...
             </Typography>
           )}
-          {blockedSlots.filter((s) => s.startTime === "00:00" && s.endTime === "23:59").length >
-            0 && (
-            <div className="flex flex-wrap gap-2">
-              {Array.from(
-                new Set(
-                  blockedSlots
-                    .filter((s) => s.startTime === "00:00" && s.endTime === "23:59")
-                    .map((s) => s.date),
-                ),
-              ).map((date) => (
-                <Chip
-                  key={date}
-                  label={new Date(date).toLocaleDateString("es-ES")}
-                  onDelete={() => handleRemoveBlockedDate(date)}
-                  color="error"
-                  variant="outlined"
-                  disabled={savingBlocked}
-                />
-              ))}
-            </div>
-          )}
+          {!loadingBlocked && (() => {
+            const blockedDates = Array.from(
+              new Set(
+                blockedSlots
+                  .filter((s) => s.startTime === "00:00" && s.endTime === "23:59")
+                  .map((s) => s.date),
+              ),
+            ).sort();
+            if (blockedDates.length === 0) {
+              return (
+                <Typography variant="body2" color="text.secondary">
+                  No tienes días bloqueados. Los pacientes pueden reservar en todos tus días laborales.
+                </Typography>
+              );
+            }
+            return (
+              <div className="mt-2">
+                <Typography variant="subtitle2" fontWeight={600} mb={1}>
+                  Días bloqueados ({blockedDates.length})
+                </Typography>
+                <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
+                  {blockedDates.map((date) => (
+                    <div key={date} className="flex items-center justify-between gap-3 px-4 py-3">
+                      <span className="text-sm text-gray-800 first-letter:uppercase">
+                        {new Date(`${date}T12:00:00`).toLocaleDateString("es-EC", {
+                          weekday: "long",
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <Button
+                        size="small"
+                        color="error"
+                        variant="outlined"
+                        onClick={() => handleRemoveBlockedDate(date)}
+                        disabled={savingBlocked}
+                        sx={{ textTransform: "none", flexShrink: 0 }}
+                      >
+                        Desbloquear
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </CardContent>
       </Card>
 
