@@ -66,6 +66,7 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
     accountNumber: "",
     accountType: "checking",
     accountHolder: "",
+    identificationNumber: "",
   });
 
   useEffect(() => {
@@ -78,6 +79,7 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
             accountNumber: data.accountNumber,
             accountType: data.accountType,
             accountHolder: data.accountHolder,
+            identificationNumber: data.identificationNumber || "",
           });
         }
       })
@@ -89,6 +91,10 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
       setBankError('El número de cuenta debe tener al menos 10 dígitos');
       return;
     }
+    if (!/^(\d{10}|\d{13})$/.test(bankData.identificationNumber)) {
+      setBankError("La cédula debe tener 10 dígitos (o 13 si es RUC)");
+      return;
+    }
     setBankError(null);
     setSavingBank(true);
     try {
@@ -97,6 +103,7 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
         accountNumber: bankData.accountNumber,
         accountType: bankData.accountType,
         accountHolder: bankData.accountHolder,
+        identificationNumber: bankData.identificationNumber,
       });
       setBankAccount(updated);
       setBankDialogOpen(false);
@@ -273,7 +280,7 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
                 <Typography variant="body2" color="text.secondary">Información para recibir pagos</Typography>
               </div>
             </div>
-            <Button variant="outlined" startIcon={<Edit />} onClick={() => { setBankDialogOpen(true); }} sx={{ textTransform: "none" }}>
+            <Button variant="outlined" startIcon={<Edit />} onClick={() => { setBankError(null); setBankDialogOpen(true); }} sx={{ textTransform: "none" }}>
               {bankAccount ? "Editar" : "Agregar"}
             </Button>
           </div>
@@ -294,6 +301,10 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
               <div>
                 <Typography variant="caption" color="text.secondary">Titular</Typography>
                 <Typography variant="body1" fontWeight={600}>{bankAccount.accountHolder}</Typography>
+              </div>
+              <div>
+                <Typography variant="caption" color="text.secondary">Cédula / RUC del titular</Typography>
+                <Typography variant="body1" fontWeight={600}>{bankAccount.identificationNumber || "No registrada"}</Typography>
               </div>
             </div>
           ) : (
@@ -330,6 +341,7 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
         <DialogTitle>Datos Bancarios</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 2 }}>
+            {bankError && <Alert severity="error" onClose={() => setBankError(null)}>{bankError}</Alert>}
             <FormControl fullWidth required>
               <InputLabel>Banco</InputLabel>
               <Select value={bankData.bankName} onChange={(e) => setBankData({ ...bankData, bankName: e.target.value })} label="Banco">
@@ -345,11 +357,12 @@ export const PaymentsSection = ({ isAesthetic = false }: Props = {}) => {
               </Select>
             </FormControl>
             <TextField label="Titular de la Cuenta" value={bankData.accountHolder} onChange={(e) => handleLetterInput(e, (value) => setBankData({ ...bankData, accountHolder: value }))} fullWidth required helperText="Solo letras y espacios" />
+            <TextField label="Cédula del titular" value={bankData.identificationNumber} onChange={(e) => handleNumberInput(e, (value) => setBankData({ ...bankData, identificationNumber: value.slice(0, 13) }))} fullWidth required helperText="10 dígitos (o 13 si la cuenta está a nombre de un RUC)" inputProps={{ inputMode: "numeric", maxLength: 13 }} />
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setBankDialogOpen(false)} sx={{ textTransform: "none" }}>Cancelar</Button>
-          <Button onClick={handleSaveBankData} variant="contained" disabled={savingBank || !bankData.bankName || !bankData.accountNumber || !bankData.accountHolder}
+          <Button onClick={handleSaveBankData} variant="contained" disabled={savingBank || !bankData.bankName || !bankData.accountNumber || !bankData.accountHolder || !bankData.identificationNumber}
             sx={{ textTransform: "none", backgroundColor: "#06b6d4", "&:hover": { backgroundColor: "#0891b2" } }}>
             {savingBank ? "Guardando..." : "Guardar"}
           </Button>

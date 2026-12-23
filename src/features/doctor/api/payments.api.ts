@@ -63,6 +63,7 @@ export const updateDoctorBankAccountAPI = async (data: {
   accountNumber: string;
   accountType: string;
   accountHolder: string;
+  identificationNumber?: string;
 }): Promise<BankAccountData> => {
   const response = await httpClient.put<{ success: boolean; data: any }>(
     '/doctors/bank-account',
@@ -74,5 +75,6 @@ export const updateDoctorBankAccountAPI = async (data: {
     accountNumber: data.accountNumber,
     accountType: normalizeAccountType(data.accountType),
     accountHolder: data.accountHolder,
+    identificationNumber: data.identificationNumber ?? null,
   };
 };
