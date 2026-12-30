@@ -41,6 +41,9 @@ const AppStoreIcon = () => (
   </Box>
 );
 
+const APP_STORE_URL = "https://apps.apple.com/us/app/docalink/id6761429830";
+const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.docalink.app";
+
 // Google Play Icon Component
 const GooglePlayIcon = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', width: 20, height: 20 }}>
@@ -630,6 +633,10 @@ export const HomePage = () => {
                 <Button
                   variant="contained"
                   startIcon={<AppStoreIcon />}
+                  component="a"
+                  href={APP_STORE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   sx={{             
                     backgroundColor: 'black',
                     color: 'white',
@@ -645,6 +652,10 @@ export const HomePage = () => {
                 <Button
                   variant="contained"
                   startIcon={<GooglePlayIcon />}
+                  component="a"
+                  href={GOOGLE_PLAY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   sx={{
                     backgroundColor: 'white',
                     color: 'black',
@@ -669,17 +680,32 @@ export const HomePage = () => {
               position: 'relative',
             }}
           >
+            {/* Captura real de la app dentro de un marco de teléfono */}
             <Box
-              component="img"
-              src="/imagenApp.png"
-              alt="App móvil MediConnet"
               sx={{
-                width: { xs: '100%', sm: '80%', md: '100%' },
-                maxWidth: { xs: '300px', md: '500px' },
-                height: 'auto',
-                objectFit: 'contain',
+                width: { xs: 240, md: 290 },
+                p: 1.25,
+                borderRadius: '44px',
+                backgroundColor: '#0f172a',
+                boxShadow: '0 25px 60px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.08)',
               }}
-            />
+            >
+              <Box
+                component="img"
+                src="/app-docalink-inicio.png"
+                alt="Pantalla de inicio de la app DOCALINK con los servicios: médicos, farmacias, laboratorios, ambulancias, insumos médicos y centros estéticos"
+                loading="lazy"
+                sx={{
+                  display: 'block',
+                  width: '100%',
+                  aspectRatio: '739 / 1530',
+                  objectFit: 'cover',
+                  objectPosition: 'top',
+                  borderRadius: '34px',
+                  backgroundColor: '#fff',
+                }}
+              />
+            </Box>
           </Box>
         </Box>
       </Box>
